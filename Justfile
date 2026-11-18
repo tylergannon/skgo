@@ -52,7 +52,7 @@ tools:
     if [ "$(.tools/bin/staticcheck -version 2>/dev/null | cut -d' ' -f1-2)" != "staticcheck 2026.2.2" ]; then
         GOBIN="{{justfile_directory()}}/.tools/bin" go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
     fi
-    GOBIN="{{justfile_directory()}}/.tools/bin" go install golang.org/x/tools/cmd/goimports@v0.52.0
+    GOBIN="{{justfile_directory()}}/.tools/bin" go install golang.org/x/tools/cmd/goimports@v0.53.0
 
 # go test, both modules; vp resolves the frontend tools from the project pins.
 # Compiler/process and built-example witnesses are selected explicitly by CI
