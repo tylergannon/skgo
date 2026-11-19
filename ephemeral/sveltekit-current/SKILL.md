@@ -7,7 +7,7 @@ description: Map SvelteKit 3 behavior from skgo's pinned Kit source before chang
 
 Treat Kit as the specification. Before changing a mirrored feature, read its
 implementation in the installed `example/web/node_modules/@sveltejs/kit`
-package, verified as version `3.2.0` against the frozen lockfile. Each worktree
+package, verified as version `3.4.0` against the frozen lockfile. Each worktree
 installs its own pinned package; do not depend on another checkout's ignored
 reference directory. Use the official GitHub release for the target tag to
 identify migrations since the prior pin.
@@ -88,3 +88,14 @@ malformed empty-offset binary remote forms answer 400; and route/params are
 present in hydration's `afterNavigate`. Its postbuild queue source is byte-for-byte
 unchanged from 3.1.1, so the existing bounded declared-Inputs correction remains
 applicable under 3.2.0's distinct exact patch identity.
+
+Verified 3.3.0 and 3.3.1 changes: Kit can surface Vite's DevTools dock in
+development; build environment variables are read after adapter Vite config
+hooks; CSS minification respects an explicit `build.cssMinify`; and remote
+function values awaited inside a server `load` stay out of the serialized page.
+
+Verified 3.4.0 changes: adapters may opt out of Kit's Node preview server with
+`vite.customPreview`; remote-call spans include the source file; all remote
+function kinds enforce their HTTP method; and the queue source is byte-for-byte
+the same stock source as 3.2.0, so the bounded declared-Inputs correction
+remains applicable under 3.4.0's distinct exact patch identity.
