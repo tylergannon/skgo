@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/tylergannon/skgo/internal/kithash"
 )
 
 const testIndexHTML = "<!doctype html><html><body>boot</body></html>"
@@ -394,6 +396,33 @@ func TestTheDocumentAnswersItsOwnETag(t *testing.T) {
 	}
 	if got := second.Header.Get("Content-Length"); got != "" {
 		t.Errorf("the 304 declared Content-Length %q", got)
+	}
+}
+
+func TestFiniteDocumentETagFollowsKit34Rules(t *testing.T) {
+	document := "<html><body>literal document</body></html>"
+	for _, tc := range []struct {
+		name    string
+		shared  *loadRequest
+		headers documentHeaders
+		want    string
+	}{
+		{"ordinary bytes", nil, documentHeaders{}, `"` + kithash.Bytes([]byte(document)) + `"`},
+		{"application etag", &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Etag": {`"application"`}}}}, documentHeaders{}, `"application"`},
+		{"no store", &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Cache-Control": {"private, no-store"}}}}, documentHeaders{}, ""},
+		{"nonce in document", nil, documentHeaders{Nonce: "one-time", ScriptNeedsNonce: true}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			body := document
+			if tc.headers.Nonce != "" {
+				body = `<script nonce="one-time"></script>`
+			}
+			(&SSR{}).write(rec, httptest.NewRequest(http.MethodGet, "/", nil), tc.shared, body, http.StatusOK, tc.headers)
+			if got := rec.Header().Get("ETag"); got != tc.want {
+				t.Errorf("ETag = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 

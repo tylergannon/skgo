@@ -354,7 +354,7 @@ func TestResolveOptionsTransformPageChunkRunsOnceDoneOnTheAssembledDocument(t *t
 	if !strings.Contains(body, `<html data-mark="x">`) || strings.Contains(body, "<html>") {
 		t.Errorf("the transformed document was not served:\n%s", body)
 	}
-	etag := `"` + kithash.Kit(body) + `"`
+	etag := `"` + kithash.Bytes([]byte(body)) + `"`
 	if got := rec.Header().Get("ETag"); got != etag {
 		t.Errorf("ETag = %s, want the hash of the transformed finite document %s", got, etag)
 	}

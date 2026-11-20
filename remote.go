@@ -758,7 +758,7 @@ func (rs *Remotes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	span.SetAttributes(attribute.String("sveltekit.remote.call.type", remoteTraceKind(fn.kind)), attribute.String("sveltekit.remote.call.name", fn.name))
+	span.SetAttributes(attribute.String("sveltekit.remote.call.type", remoteTraceKind(fn.kind)), attribute.String("sveltekit.remote.call.name", fn.name), attribute.String("sveltekit.remote.call.file", fn.module))
 	if fn.kind == KindCommand || fn.kind == KindForm {
 		caller, err := rs.matchCaller(r)
 		if err != nil {
@@ -795,6 +795,10 @@ func (rs *Remotes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // third path segment, not query's payload parameter. The normal immutable
 // remote event and result envelope retain transport, errors and redirects.
 func (rs *Remotes) servePrerender(w http.ResponseWriter, r *http.Request, fn *Remote, payload string) {
+	if r.Method != http.MethodGet {
+		rs.writeErrorStatus(w, &HTTPError{Status: http.StatusMethodNotAllowed, Message: "`prerender` functions must be invoked via GET request, not " + r.Method}, http.StatusMethodNotAllowed)
+		return
+	}
 	call, err := rs.parsePayload(payload)
 	if err != nil {
 		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
