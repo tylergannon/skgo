@@ -1,7 +1,6 @@
 minimumReleaseAgeExclude:
   - '@skgo/sveltekit-adapter@0.40.1'
-  - '@sveltejs/kit@3.4.0'
 overrides:
-  vitest@*: 5.0.5
+  vitest@*: 5.1.0
 patchedDependencies:
-  '@sveltejs/kit@3.4.0': patches/skgo-kit-3.4.0-queue.patch
+  '@sveltejs/kit@3.2.0': patches/skgo-kit-3.2.0-queue.patch
