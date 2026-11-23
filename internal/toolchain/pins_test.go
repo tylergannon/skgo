@@ -50,8 +50,8 @@ func TestKitAndSvelteMatchExampleApplication(t *testing.T) {
 	if got := version("svelte"); got != Svelte {
 		t.Errorf("example/web pins svelte %q, toolchain.Svelte is %q", got, Svelte)
 	}
-	if got := version("vite"); got != "npm:@voidzero-dev/vite-plus-core@"+VitePlus {
-		t.Errorf("example/web pins vite %q, toolchain.VitePlus is %q", got, VitePlus)
+	if got := version("vite"); got != "npm:@voidzero-dev/vite-plus-core@"+VitePlusCore {
+		t.Errorf("example/web pins vite %q, toolchain.VitePlusCore is %q", got, VitePlusCore)
 	}
 }
 
@@ -79,7 +79,7 @@ func TestNewApplicationREADMEQuotesThePins(t *testing.T) {
 
 func TestPinsLookLikeVersions(t *testing.T) {
 	semver := regexp.MustCompile(`^\d+\.\d+(\.\d+)?$`)
-	for name, value := range map[string]string{"Kit": Kit, "Svelte": Svelte, "Go": Go, "VitePlus": VitePlus, "PNPM": PNPM} {
+	for name, value := range map[string]string{"Kit": Kit, "Svelte": Svelte, "Go": Go, "VitePlus": VitePlus, "VitePlusCore": VitePlusCore, "PNPM": PNPM} {
 		if !semver.MatchString(value) {
 			t.Errorf("%s = %q is not a version", name, value)
 		}

@@ -16,7 +16,7 @@ package toolchain
 const Kit = "3.4.0"
 
 // Svelte is the svelte version the example application and new applications use.
-const Svelte = "5.58.0"
+const Svelte = "5.59.1"
 
 // Go is the Go release the module declares and native development requires.
 const Go = "1.27.4"
@@ -27,7 +27,11 @@ const Go = "1.27.4"
 const Node = "^22.18.0 || ^24.11.0 || >=26.0.0"
 
 // VitePlus is the minimum supported vp release and the example's frontend pin.
-const VitePlus = "1.6.0"
+const VitePlus = "1.7.0"
+
+// VitePlusCore is the managed Vite runtime package VitePlus 1.7.0 publishes.
+// It has an independent version from the VitePlus executable.
+const VitePlusCore = "8.3.8000"
 
 // PNPM is the package manager vp resolves for this release.
 const PNPM = "12.14.0"
