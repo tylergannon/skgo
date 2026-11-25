@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tylergannon/skgo/internal/kithash"
 )
 
 // The /middleware pages are authenticated by the app's Go middleware

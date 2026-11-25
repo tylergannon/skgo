@@ -203,7 +203,7 @@ func TestPublicUpdatePassesSelectedAdapterToGuard(t *testing.T) {
 					cmd.Env = append(os.Environ(), c.Env...)
 					return cmd.Output()
 				case c.Name == "/qualified/vp" && slices.Equal(c.Args, []string{"--version"}):
-					return []byte("vp v1.7.0\n"), nil
+					return []byte("vp v1.8.0\n"), nil
 				case c.Name == "/qualified/vp" && slices.Equal(c.Args, []string{"toolchain", "--global", "--json", "vite", "vitest"}):
 					return []byte(qualifiedVPGraph), nil
 				case c.Name == "/qualified/vp" && slices.Equal(c.Args, []string{"env", "exec", "--package-manager", "pnpm@12.14.0", "/qualified/vp", "install", "--no-frozen-lockfile"}):

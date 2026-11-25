@@ -27,11 +27,11 @@ const Go = "1.27.4"
 const Node = "^22.18.0 || ^24.11.0 || >=26.0.0"
 
 // VitePlus is the minimum supported vp release and the example's frontend pin.
-const VitePlus = "1.7.0"
+const VitePlus = "1.8.0"
 
-// VitePlusCore is the managed Vite runtime package VitePlus 1.7.0 publishes.
+// VitePlusCore is the managed Vite runtime package VitePlus 1.8.0 publishes.
 // It has an independent version from the VitePlus executable.
-const VitePlusCore = "8.3.8000"
+const VitePlusCore = "8.3.8001"
 
 // PNPM is the package manager vp resolves for this release.
 const PNPM = "12.14.0"
