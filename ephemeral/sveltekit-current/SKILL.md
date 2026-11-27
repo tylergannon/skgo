@@ -96,6 +96,8 @@ function values awaited inside a server `load` stay out of the serialized page.
 
 Verified 3.4.0 changes: adapters may opt out of Kit's Node preview server with
 `vite.customPreview`; remote-call spans include the source file; all remote
-function kinds enforce their HTTP method; and the queue source is byte-for-byte
+function kinds enforce their HTTP method; finite document ETags use Kit's UTF-8
+MurmurHash3 value unless the application supplies an ETag, disables storage, or
+the markup carries a CSP nonce; and the queue source is byte-for-byte
 the same stock source as 3.2.0, so the bounded declared-Inputs correction
 remains applicable under 3.4.0's distinct exact patch identity.

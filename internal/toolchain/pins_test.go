@@ -77,6 +77,12 @@ func TestNewApplicationREADMEQuotesThePins(t *testing.T) {
 	}
 }
 
+func TestExampleMiseBootstrapsQualifiedVitePlus(t *testing.T) {
+	if want := `"npm:vite-plus" = "` + VitePlus + `"`; !strings.Contains(read(t, "../../example/mise.toml"), want) {
+		t.Errorf("example/mise.toml does not pin VitePlus %q", VitePlus)
+	}
+}
+
 func TestPinsLookLikeVersions(t *testing.T) {
 	semver := regexp.MustCompile(`^\d+\.\d+(\.\d+)?$`)
 	for name, value := range map[string]string{"Kit": Kit, "Svelte": Svelte, "Go": Go, "VitePlus": VitePlus, "VitePlusCore": VitePlusCore, "PNPM": PNPM} {

@@ -378,7 +378,7 @@ func TestCompletionUsesDependencyAlignmentForExistingVP(t *testing.T) {
 				return nil, stop
 			}
 			if reflect.DeepEqual(c.Args, []string{"--version"}) {
-			return []byte("vp v1.8.0\n"), nil
+				return []byte("vp v1.8.0\n"), nil
 			}
 			if reflect.DeepEqual(c.Args, []string{"toolchain", "--global", "--json", "vite", "vitest"}) {
 				return []byte(qualifiedVPGraph), nil

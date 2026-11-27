@@ -8,7 +8,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
 )
 
 // The /middleware pages are authenticated by the app's Go middleware

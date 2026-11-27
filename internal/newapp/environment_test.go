@@ -23,6 +23,7 @@ func TestCreationUsesQualifiedVPEnvironment(t *testing.T) {
 		{"vp v1.10.0", "12.10.1", "vp environment requires pnpm 12.14.0"},
 		{"vp v1.8.0", "12.14.0", ""},
 		{"vp v1.8.0+build.42", "12.14.0", ""},
+		{"vp v1.9.0-beta.1", "12.14.0", ""},
 		{"vp v1.7.1", "12.14.0", "requires VitePlus 1.8.0 or newer"},
 		{"vp v1.10.0", "12.14.0", ""},
 		{"vp v2.0.0", "12.14.0", ""},
