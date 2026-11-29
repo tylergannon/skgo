@@ -873,14 +873,24 @@ func (rs *Remotes) serveCommand(w http.ResponseWriter, r *http.Request, fn *Remo
 	}
 
 	var body struct {
-		Payload   string   `json:"payload"`
-		Refreshes []string `json:"refreshes"`
+		Payload   string          `json:"payload"`
+		Refreshes json.RawMessage `json:"refreshes"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
 		return
 	}
-	if err := validateRefreshes(body.Refreshes); err != nil {
+	var refreshes []string
+	// Kit accepts an omitted refreshes field but not an explicitly supplied
+	// null: JavaScript distinguishes undefined from null. RawMessage retains
+	// that presence distinction through Go's decoder.
+	if body.Refreshes != nil {
+		if err := json.Unmarshal(body.Refreshes, &refreshes); err != nil || refreshes == nil {
+			rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
+			return
+		}
+	}
+	if err := validateRefreshes(refreshes); err != nil {
 		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
 		return
 	}
@@ -894,7 +904,7 @@ func (rs *Remotes) serveCommand(w http.ResponseWriter, r *http.Request, fn *Remo
 	ev := rs.newEvent(r, true)
 	// The list the browser posted is indexed, not obeyed: nothing in it runs
 	// until the handler names the query it belongs to. See requested.go.
-	ev.refreshes = newRefreshSet(rs, body.Refreshes)
+	ev.refreshes = newRefreshSet(rs, refreshes)
 
 	value, err := rs.call(withEvent(r.Context(), ev), fn, rs.newCall(arg, present))
 	if err != nil {

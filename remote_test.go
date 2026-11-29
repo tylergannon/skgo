@@ -334,6 +334,27 @@ func TestCommandRejectsMalformedRefreshes(t *testing.T) {
 	}
 }
 
+func TestCommandRejectsNullRefreshes(t *testing.T) {
+	called := false
+	command := NewCommandNoArg(testModule, "act", func(context.Context) (string, error) {
+		called = true
+		return "ok", nil
+	})
+	rs := testRemotes(t, RemoteConfig{}, command)
+	req := httptest.NewRequest(http.MethodPost, rs.Prefix()+command.ID(), strings.NewReader(`{"payload":"","refreshes":null}`))
+	req.Header.Set("X-Sveltekit-Pathname", "/")
+	req.Header.Set("X-Sveltekit-Search", "")
+	rec := httptest.NewRecorder()
+	rs.ServeHTTP(rec, req)
+	kind, _, httpErr := envelope(t, rec.Body.Bytes())
+	if kind != "error" || httpErr["status"] != float64(http.StatusBadRequest) {
+		t.Fatalf("null refreshes response kind = %q, error = %#v; want Bad Request", kind, httpErr)
+	}
+	if called {
+		t.Fatal("command handler was invoked for null refreshes")
+	}
+}
+
 func TestCommandWithoutRefreshesOmitsQAndR(t *testing.T) {
 	addTodo := NewCommand(testModule, "addTodo", func(ctx context.Context, text string) (todo, error) {
 		return todo{ID: "t3", Text: text}, nil
