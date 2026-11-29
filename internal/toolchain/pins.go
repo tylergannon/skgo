@@ -13,10 +13,10 @@
 package toolchain
 
 // Kit is the @sveltejs/kit version skgo mirrors and patches.
-const Kit = "3.4.0"
+const Kit = "3.4.1"
 
 // Svelte is the svelte version the example application and new applications use.
-const Svelte = "5.59.1"
+const Svelte = "5.59.2"
 
 // Go is the Go release the module declares and native development requires.
 const Go = "1.27.4"

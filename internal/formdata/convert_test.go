@@ -116,10 +116,22 @@ func TestConvertRefusesPrototypePollution(t *testing.T) {
 }
 
 func TestConvertRefusesAPathTheFieldProxyCouldNotHaveMade(t *testing.T) {
-	for _, path := range []string{"[0]", "foo.0", "foo[bar]"} {
+	for _, path := range []string{"[0]", "foo.0", "foo[bar]", "items[01]", "items[4294967295]"} {
 		if _, err := Convert("form", []Entry{text(path+"/form", "x")}); !errors.Is(err, ErrBadRequest) {
 			t.Errorf("%s was accepted: %v", path, err)
 		}
+	}
+}
+
+func TestConvertLimitsMissingArrayIndexes(t *testing.T) {
+	_, err := Convert("form", []Entry{text("items[1001]/form", "x")})
+	if !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("large sparse form = %v, want malformed form error", err)
+	}
+
+	_, err = Convert("form", []Entry{text("first[1000]/form", "x"), text("second[1]/form", "x")})
+	if !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("combined sparse form = %v, want malformed form error", err)
 	}
 }
 

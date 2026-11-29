@@ -6,8 +6,8 @@
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
-  - "@types/node@26.6.6"
-  - "@sveltejs/kit@3.4.0"
+  - "@types/node@26.6.11"
+  - "@sveltejs/kit@3.4.1"
   - "@voidzero-dev/vite-plus-core@8.3.8001"
   - "@voidzero-dev/vite-plus-darwin-arm64@1.8.0"
   - "@voidzero-dev/vite-plus-darwin-x64@1.8.0"
@@ -26,7 +26,7 @@ minimumReleaseAgeExclude:
 overrides:
   "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
 patchedDependencies:
-  "@sveltejs/kit@3.4.0": patches/skgo-kit-3.4.0-queue.patch
+  "@sveltejs/kit@3.4.1": patches/skgo-kit-3.4.1-queue.patch
 peerDependencyRules:
   allowedVersions:
     vite: "8.3.8001"

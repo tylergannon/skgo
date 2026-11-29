@@ -24,6 +24,7 @@ import (
 // unchanged.
 func Convert(formID string, entries []Entry) (any, error) {
 	result := devalue.NewObject()
+	state := &formState{}
 
 	// FormData iterates its keys in insertion order and `getAll` gathers every
 	// value under one of them, so the controls are grouped here the same way
@@ -72,7 +73,7 @@ func Convert(formID string, entries []Entry) (any, error) {
 			value = coerce(field.Type, values[0])
 		}
 
-		if err := setNested(result, field, value); err != nil {
+		if err := setNested(result, field, value, state); err != nil {
 			return nil, err
 		}
 	}
@@ -166,9 +167,13 @@ func nan() float64 {
 // pathPattern is kit's `path_regex`. A name that does not match it never came
 // from the field proxy, and walking it would be a way to reach places in the
 // argument the form does not describe.
-var pathPattern = regexp.MustCompile(`^[a-zA-Z_$]\w*(\.[a-zA-Z_$]\w*|\[\d+\])*$`)
+var pathPattern = regexp.MustCompile(`^[a-zA-Z_$]\w*(\.[a-zA-Z_$]\w*|\[(?:0|[1-9]\d*)\])*$`)
 
 var pathSeparators = regexp.MustCompile(`[.\[\]]`)
+
+// maxArrayIndex is JavaScript's largest array index. The next integer changes
+// an object's property rather than extending its length, so Kit rejects it.
+const maxArrayIndex = uint64(1<<32 - 2)
 
 // splitPath is kit's `split_path`: "author.name" is ["author","name"] and
 // "tags[0]" is ["tags","0"].
@@ -180,6 +185,12 @@ func splitPath(path string) ([]string, error) {
 	out := parts[:0]
 	for _, part := range parts {
 		if part != "" {
+			if isIndex(part) {
+				n, err := strconv.ParseUint(part, 10, 64)
+				if err != nil || n > maxArrayIndex {
+					return nil, badRequest("invalid path %s", path)
+				}
+			}
 			out = append(out, part)
 		}
 	}
@@ -191,6 +202,8 @@ func splitPath(path string) ([]string, error) {
 // rewritten, and it becomes a plain []any once the whole submission is in.
 type arrayNode struct{ items []any }
 
+type formState struct{ gaps int }
+
 func (a *arrayNode) get(i int) (any, bool) {
 	if i < 0 || i >= len(a.items) {
 		return nil, false
@@ -200,17 +213,25 @@ func (a *arrayNode) get(i int) (any, bool) {
 
 // set writes one element, extending the array with holes the way assigning
 // past the end of a JavaScript array does.
-func (a *arrayNode) set(i int, v any) {
+func (a *arrayNode) set(i int, v any, state *formState) error {
+	if i > len(a.items)+maxGaps-state.gaps {
+		return badRequest("too many missing array indexes")
+	}
 	for len(a.items) <= i {
 		a.items = append(a.items, devalue.Hole)
+		state.gaps++
+	}
+	if _, hole := a.items[i].(devalue.HoleValue); hole {
+		state.gaps--
 	}
 	a.items[i] = v
+	return nil
 }
 
 // setNested is kit's `set_nested_value`/`deep_set`: it walks the path,
 // creating an array where the next segment is a number and an object where it
 // is not, and refuses a segment that would rewrite a prototype.
-func setNested(root *devalue.Object, field Field, value any) error {
+func setNested(root *devalue.Object, field Field, value any, state *formState) error {
 	keys, err := splitPath(field.Name)
 	if err != nil {
 		return err
@@ -235,7 +256,7 @@ func setNested(root *devalue.Object, field Field, value any) error {
 			} else {
 				inner = devalue.NewObject()
 			}
-			if err := setChild(current, key, inner); err != nil {
+			if err := setChild(current, key, inner, state); err != nil {
 				return err
 			}
 		}
@@ -246,7 +267,7 @@ func setNested(root *devalue.Object, field Field, value any) error {
 	if err := checkPollution(last); err != nil {
 		return err
 	}
-	return setChild(current, last, value)
+	return setChild(current, last, value, state)
 }
 
 func isIndex(key string) bool {
@@ -258,7 +279,7 @@ func isIndex(key string) bool {
 			return false
 		}
 	}
-	return true
+	return key == "0" || key[0] != '0'
 }
 
 func checkPollution(key string) error {
@@ -284,7 +305,7 @@ func child(node any, key string) (any, bool) {
 	}
 }
 
-func setChild(node any, key string, value any) error {
+func setChild(node any, key string, value any, state *formState) error {
 	switch container := node.(type) {
 	case *devalue.Object:
 		container.Set(key, value)
@@ -294,8 +315,7 @@ func setChild(node any, key string, value any) error {
 		if err != nil || i < 0 {
 			return badRequest("invalid array index %q", key)
 		}
-		container.set(i, value)
-		return nil
+		return container.set(i, value, state)
 	default:
 		return badRequest("cannot set %q on %T", key, node)
 	}
@@ -333,6 +353,7 @@ func settle(node any) any {
 // text.
 func ConvertRaw(formID string, entries []Entry) (*devalue.Object, error) {
 	result := devalue.NewObject()
+	state := &formState{}
 
 	order := make([]string, 0, len(entries))
 	grouped := map[string][]Entry{}
@@ -369,7 +390,7 @@ func ConvertRaw(formID string, entries []Entry) (*devalue.Object, error) {
 			value = values[0]
 		}
 
-		if err := setNested(result, field, value); err != nil {
+		if err := setNested(result, field, value, state); err != nil {
 			return nil, err
 		}
 	}

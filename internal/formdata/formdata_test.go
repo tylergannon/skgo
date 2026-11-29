@@ -2,6 +2,7 @@ package formdata
 
 import (
 	"encoding/base64"
+	"encoding/binary"
 	"errors"
 	"strings"
 	"testing"
@@ -49,6 +50,19 @@ func decodeGolden(t *testing.T, golden string) []byte {
 		t.Fatalf("decoding golden: %v", err)
 	}
 	return raw
+}
+
+func binaryEnvelope(t *testing.T, value any) []byte {
+	t.Helper()
+	header, err := devalue.Stringify(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := make([]byte, headerBytes+len(header))
+	body[0] = version
+	binary.LittleEndian.PutUint32(body[1:5], uint32(len(header)))
+	copy(body[headerBytes:], header)
+	return body
 }
 
 // field pulls one property out of the decoded top-level object.
@@ -220,6 +234,17 @@ func TestParseRejectsMalformed(t *testing.T) {
 				t.Fatal("Parse accepted a malformed envelope")
 			} else if !errors.Is(err, ErrBadRequest) {
 				t.Fatalf("error %v is not an ErrBadRequest", err)
+			}
+		})
+	}
+}
+
+func TestParseRejectsMalformedRefreshes(t *testing.T) {
+	for _, refreshes := range []any{"not-a-list", []any{"not-a-remote-key"}, []any{"valid/key", float64(7)}} {
+		t.Run("invalid", func(t *testing.T) {
+			_, _, err := Parse(binaryEnvelope(t, []any{devalue.NewObject(), devalue.NewObject("remote_refreshes", refreshes)}))
+			if !errors.Is(err, ErrBadRequest) {
+				t.Fatalf("Parse error = %v, want malformed form error", err)
 			}
 		})
 	}

@@ -1,4 +1,4 @@
 minimumReleaseAgeExclude:
-  - '@sveltejs/kit@3.4.0'
+  - '@sveltejs/kit@3.4.1'
 patchedDependencies:
-  '@sveltejs/kit@3.4.0': patches/skgo-kit-3.4.0-queue.patch
+  '@sveltejs/kit@3.4.1': patches/skgo-kit-3.4.1-queue.patch

@@ -880,6 +880,10 @@ func (rs *Remotes) serveCommand(w http.ResponseWriter, r *http.Request, fn *Remo
 		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
 		return
 	}
+	if err := validateRefreshes(body.Refreshes); err != nil {
+		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
+		return
+	}
 
 	arg, present, err := remotearg.ParsePayloadWith(body.Payload, rs.codecs())
 	if err != nil {

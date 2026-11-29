@@ -7,7 +7,7 @@ description: Map SvelteKit 3 behavior from skgo's pinned Kit source before chang
 
 Treat Kit as the specification. Before changing a mirrored feature, read its
 implementation in the installed `example/web/node_modules/@sveltejs/kit`
-package, verified as version `3.4.0` against the frozen lockfile. Each worktree
+package, verified as version `3.4.1` against the frozen lockfile. Each worktree
 installs its own pinned package; do not depend on another checkout's ignored
 reference directory. Use the official GitHub release for the target tag to
 identify migrations since the prior pin.
@@ -101,3 +101,9 @@ MurmurHash3 value unless the application supplies an ETag, disables storage, or
 the markup carries a CSP nonce; and the queue source is byte-for-byte
 the same stock source as 3.2.0, so the bounded declared-Inputs correction
 remains applicable under 3.4.0's distinct exact patch identity.
+
+Verified 3.4.1 changes: malformed remote refresh lists are rejected rather than
+silently ignored; binary form parsing rejects excessive sparse-array gaps and
+non-canonical or non-array indexes; remote modules load outside the request
+store. The declared-Inputs queue source remains byte-identical to 3.4.0, so the
+same correction applies under 3.4.1's distinct exact patch identity.
