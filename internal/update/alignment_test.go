@@ -16,7 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const qualifiedVPGraph = `{"schemaVersion":1,"source":{"scope":"global","vitePlusVersion":"1.10.0"},"nodes":[{"name":"vite","version":"8.3.8"},{"name":"@voidzero-dev/vite-plus-core","version":"8.4.2000"},{"name":"vitest","version":"5.1.1"}]}`
+const qualifiedVPGraph = `{"schemaVersion":1,"source":{"scope":"global","vitePlusVersion":"1.10.0"},"nodes":[{"name":"vite","version":"8.4.2"},{"name":"@voidzero-dev/vite-plus-core","version":"8.4.2000"},{"name":"vitest","version":"5.1.2"}]}`
 
 func TestAlignmentKeepsAuthoredManifestOperatorsReadable(t *testing.T) {
 	root := t.TempDir()
@@ -53,7 +53,7 @@ func TestAlignmentKeepsAuthoredManifestOperatorsReadable(t *testing.T) {
 
 func TestQualifiedVPDependencyVersions(t *testing.T) {
 	got, err := parseVPToolchain([]byte(qualifiedVPGraph))
-	if err != nil || got != (vpDependencies{Core: "8.4.2000", Vitest: "5.1.1"}) {
+	if err != nil || got != (vpDependencies{Core: "8.4.2000", Vitest: "5.1.2"}) {
 		t.Fatalf("qualified dependencies = %+v, %v", got, err)
 	}
 	for _, tc := range []struct{ name, old, replacement string }{
@@ -62,7 +62,7 @@ func TestQualifiedVPDependencyVersions(t *testing.T) {
 		{"unknown schema", `"schemaVersion":1`, `"schemaVersion":2`},
 		{"missing core", `"@voidzero-dev/vite-plus-core"`, `"not-core"`},
 		{"missing Vitest", `"name":"vitest"`, `"name":"not-vitest"`},
-		{"invalid pin", `"version":"5.1.1"`, `"version":"latest"`},
+		{"invalid pin", `"version":"5.1.2"`, `"version":"latest"`},
 		{"duplicate pin", `"name":"vite"`, `"name":"vitest"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -364,7 +364,7 @@ func TestCompletionUsesDependencyAlignmentForExistingVP(t *testing.T) {
 				}
 				pkg := readAlignmentJSON(t, filepath.Join(stage, "package.json"))
 				deps := pkg["devDependencies"].(map[string]any)
-				if deps["vite"] != "catalog:" || deps["vitest"] != "5.1.1" || deps["vite-plus"] != "catalog:" || deps["application-library"] != "2.3.4" || pkg["scripts"].(map[string]any)["test"] != "pnpm run test:unit --run" {
+				if deps["vite"] != "catalog:" || deps["vitest"] != "5.1.2" || deps["vite-plus"] != "catalog:" || deps["application-library"] != "2.3.4" || pkg["scripts"].(map[string]any)["test"] != "pnpm run test:unit --run" {
 					t.Fatalf("completion did not preserve and align stage: %v", pkg)
 				}
 				config := readAlignmentYAML(t, filepath.Join(stage, "pnpm-workspace.yaml"))

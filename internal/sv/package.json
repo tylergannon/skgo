@@ -40,8 +40,8 @@
 		}
 	},
 	"devDependencies": {
-		"@sveltejs/sv-utils": "1.1.0",
+		"@sveltejs/sv-utils": "1.2.0",
 		"semver": "7.8.6",
-		"tsdown": "0.23.7"
+		"tsdown": "0.23.9"
 	}
 }

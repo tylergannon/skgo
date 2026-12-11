@@ -1097,8 +1097,8 @@ func (s *SSR) write(w http.ResponseWriter, r *http.Request, shared *loadRequest,
 	// Kit 3.4 hashes the emitted UTF-8 bytes only when application headers do
 	// not already supply an ETag, the response is revalidatable, and the
 	// per-request nonce did not reach the document.
-	etag := ""
-	if header.Get("ETag") == "" && !strings.Contains(strings.ToLower(header.Get("Cache-Control")), "no-store") && !(headers.ScriptNeedsNonce && strings.Contains(document, headers.Nonce)) {
+	etag := header.Get("ETag")
+	if etag == "" && !strings.Contains(strings.ToLower(header.Get("Cache-Control")), "no-store") && !(headers.Nonce != "" && strings.Contains(document, headers.Nonce)) {
 		etag = `"` + kithash.Bytes([]byte(document)) + `"`
 		header.Set("ETag", etag)
 	}
