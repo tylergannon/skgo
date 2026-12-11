@@ -1,0 +1,1 @@
+correction: Earlier upkeep runs misread the repository rule: it prohibits writes to docs/, not README or generated template edits. Correct the four release-facing Kit references outside docs/ and continue qualification.
