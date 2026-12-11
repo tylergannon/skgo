@@ -12,11 +12,11 @@
       The request was intercepted before the profile action ran.
     </p>
   {:else}<h1 data-testid="signed-in-title">Signed in as {data.user}</h1>{/if}
-  <noscript
-    ><p data-testid="signed-in-noscript">
+  <noscript>
+    <p data-testid="signed-in-noscript">
       JavaScript is disabled. The Go session still works.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   {#if !data.required}<p data-testid="signed-in-cookie">
       The session cookie was read by the Go page load.
     </p>{/if}
@@ -24,8 +24,10 @@
   <button
     data-testid="client-interaction"
     type="button"
-    onclick={() => (clientInteraction = true)}>Check client interaction</button
+    onclick={() => (clientInteraction = true)}
   >
+    Check client interaction
+  </button>
   {#if clientInteraction}<p data-testid="client-interaction-done">
       Client interaction complete
     </p>{/if}

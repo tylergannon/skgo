@@ -11,8 +11,9 @@
 <a
   data-testid="next-step"
   href={`/universal-fetch?run=${data.run}&step=${Number(data.step) + 1}`}
-  >Next step</a
 >
+  Next step
+</a>
 <p data-testid="step">{data.step}</p>
 
 {#if m}

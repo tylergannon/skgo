@@ -6,27 +6,28 @@
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
-  - "@types/node@26.6.11"
-  - "@sveltejs/kit@3.4.1"
-  - "@voidzero-dev/vite-plus-core@8.3.8001"
-  - "@voidzero-dev/vite-plus-darwin-arm64@1.8.0"
-  - "@voidzero-dev/vite-plus-darwin-x64@1.8.0"
-  - "@voidzero-dev/vite-plus-linux-arm64-gnu@1.8.0"
-  - "@voidzero-dev/vite-plus-linux-arm64-musl@1.8.0"
-  - "@voidzero-dev/vite-plus-linux-x64-gnu@1.8.0"
-  - "@voidzero-dev/vite-plus-linux-x64-musl@1.8.0"
-  - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.8.0"
-  - "@voidzero-dev/vite-plus-win32-x64-msvc@1.8.0"
-  - svelte-check@4.7.8
-  - vite-plus@1.8.0
+  - "@types/node@26.6.12"
+  - "@sveltejs/kit@3.5.2"
+  - "@voidzero-dev/vite-plus-core@8.4.2000"
+  - "@voidzero-dev/vite-plus-darwin-arm64@1.10.0"
+  - "@voidzero-dev/vite-plus-darwin-x64@1.10.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-gnu@1.10.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-musl@1.10.0"
+  - "@voidzero-dev/vite-plus-linux-x64-gnu@1.10.0"
+  - "@voidzero-dev/vite-plus-linux-x64-musl@1.10.0"
+  - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.10.0"
+  - "@voidzero-dev/vite-plus-win32-x64-msvc@1.10.0"
+  - svelte-check@4.7.9
+  - vite-plus@1.10.0
+  - playwright-core@1.66.0
 
-# VitePlus 1.8.0 manages its compatible Vite runtime under a separately versioned package.
+# VitePlus 1.10.0 manages its compatible Vite runtime under a separately versioned package.
 # Its migration overrides peer Vite edges to the same core; allow only this
 # exact alias version here, so future core upgrades need a new compatibility check.
 overrides:
-  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
 patchedDependencies:
-  "@sveltejs/kit@3.4.1": patches/skgo-kit-3.4.1-queue.patch
+  "@sveltejs/kit@3.5.2": patches/skgo-kit-3.5.2-queue.patch
 peerDependencyRules:
   allowedVersions:
-    vite: "8.3.8001"
+    vite: "8.4.2000"

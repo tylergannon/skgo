@@ -1,1 +1,3 @@
 correction: Earlier upkeep runs misread the repository rule: it prohibits writes to docs/, not README or generated template edits. Correct the four release-facing Kit references outside docs/ and continue qualification.
+finding: Kit 3.5.2 queue source matches the prior stock SHA; VitePlus 1.10.0 manages core 8.4.2000 and Vitest 5.1.2. TypeScript 7.0.2 is stable but outside Kit peer range (^6 or ^7.1).
+correction: Broad Go updates changed local SKGo module requirements and broke native plugin identity qualification; restore their prior internal module requirements while retaining third-party updates. The example uses nonce CSP, so its conditional-data test must not assume a document ETag.

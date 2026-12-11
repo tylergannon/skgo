@@ -254,8 +254,8 @@ export default defineAddon({
 		if (vitePlus && !valid(vitePlus.version)) {
 			throw new Error(`skgo found a malformed VitePlus version: ${vitePlus.version}`);
 		}
-		if (vitePlus && lt(vitePlus.version, '1.8.0')) {
-			throw new Error(`skgo requires VitePlus 1.8.0 or newer; found ${vitePlus.version}. Upgrade VitePlus before adding skgo.`);
+		if (vitePlus && lt(vitePlus.version, '1.10.0')) {
+			throw new Error(`skgo requires VitePlus 1.10.0 or newer; found ${vitePlus.version}. Upgrade VitePlus before adding skgo.`);
 		}
 		const vitestVersion = vitePlus?.dependencies?.vitest;
 

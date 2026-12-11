@@ -16,11 +16,11 @@
     These forms post to a different Go page. The destination displays its own
     load and the action result.
   </p>
-  <noscript
-    ><p data-testid="cross-noscript">
+  <noscript>
+    <p data-testid="cross-noscript">
       JavaScript is disabled. Native cross-page actions still work.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   {#each ["native", "enhanced"] as mode}
     <section aria-label={mode + " cross-page actions"}>
       <h2>{mode === "native" ? "Native forms" : "Enhanced forms"}</h2>
@@ -33,9 +33,9 @@
       >
         <label>Name <input name="name" value="Grace Hopper" /></label>
         <label>Email <input name="email" value="grace@example.test" /></label>
-        <label
-          >Biography <input name="biography" value="Compiler pioneer" /></label
-        >
+        <label>
+          Biography <input name="biography" value="Compiler pioneer" />
+        </label>
         <button type="submit">Save Grace on destination</button>
       </form>
       <form
@@ -47,12 +47,9 @@
       >
         <label>Name <input name="name" value="Grace Hopper" /></label>
         <label>Email <input name="email" value="grace-at-example" /></label>
-        <label
-          >Biography <input
-            name="biography"
-            value="Keep this biography"
-          /></label
-        >
+        <label>
+          Biography <input name="biography" value="Keep this biography" />
+        </label>
         <button type="submit">Reject invalid email on destination</button>
       </form>
       <form

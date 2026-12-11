@@ -203,7 +203,7 @@ func TestPublicUpdatePassesSelectedAdapterToGuard(t *testing.T) {
 					cmd.Env = append(os.Environ(), c.Env...)
 					return cmd.Output()
 				case c.Name == "/qualified/vp" && slices.Equal(c.Args, []string{"--version"}):
-					return []byte("vp v1.8.0\n"), nil
+					return []byte("vp v1.10.0\n"), nil
 				case c.Name == "/qualified/vp" && slices.Equal(c.Args, []string{"toolchain", "--global", "--json", "vite", "vitest"}):
 					return []byte(qualifiedVPGraph), nil
 				case c.Name == "/qualified/vp" && slices.Equal(c.Args, []string{"env", "exec", "--package-manager", "pnpm@12.14.0", "/qualified/vp", "install", "--no-frozen-lockfile"}):
@@ -213,7 +213,7 @@ func TestPublicUpdatePassesSelectedAdapterToGuard(t *testing.T) {
 						t.Fatal(err)
 					}
 					writeAlignmentFile(t, c.Dir, "pnpm-workspace.yaml", string(b)+"minimumReleaseAgeExclude: ['"+exception+"']\n")
-					writeAlignmentFile(t, c.Dir, "node_modules/@sveltejs/kit/package.json", `{"name":"@sveltejs/kit","version":"3.4.1"}`)
+					writeAlignmentFile(t, c.Dir, "node_modules/@sveltejs/kit/package.json", `{"name":"@sveltejs/kit","version":"3.5.2"}`)
 					writeAlignmentFile(t, c.Dir, "node_modules/@sveltejs/kit/src/core/postbuild/queue.js", string(kitQueue))
 					return nil, nil
 				case c.Name == "go" && slices.Equal(c.Args, []string{"get", "github.com/tylergannon/skgo@v0.28.2"}):

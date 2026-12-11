@@ -17,11 +17,11 @@
     result.
   </p>
   <p><a href="/actions/default/saved">Read the stored default profile</a></p>
-  <noscript
-    ><p data-testid="default-noscript">
+  <noscript>
+    <p data-testid="default-noscript">
       JavaScript is disabled. The form still works.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   <section aria-label="Action result">
     <p data-testid="default-status">Page status {page.status}</p>
     {#if form && "receipt" in form}
@@ -41,9 +41,9 @@
       <h2>{mode === "native" ? "Native submission" : "Enhanced submission"}</h2>
       <label>Name <input name="name" value="Grace Hopper" /></label>
       <label>Email <input name="email" value="grace@example.test" /></label>
-      <label
-        >Biography <input name="biography" value="Compiler pioneer" /></label
-      >
+      <label>
+        Biography <input name="biography" value="Compiler pioneer" />
+      </label>
       <button type="submit">Save Grace</button>
     </form>
   {/each}

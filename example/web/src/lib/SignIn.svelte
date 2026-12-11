@@ -37,9 +37,9 @@
 
 {#if (await session).user}
   <span data-testid="session">Signed in as {(await session).user}</span>
-  <button data-testid="sign-out" onclick={leave} disabled={busy}
-    >Sign out</button
-  >
+  <button data-testid="sign-out" onclick={leave} disabled={busy}>
+    Sign out
+  </button>
 {:else}
   <span data-testid="session">Signed out</span>
   <form onsubmit={submit}>

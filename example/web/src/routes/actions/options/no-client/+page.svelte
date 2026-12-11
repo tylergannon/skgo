@@ -5,20 +5,20 @@
   let rejected = $derived(form && "emailError" in form ? form : null);
 </script>
 
-<svelte:head
-  ><title>Action without client JavaScript | skgo example</title></svelte:head
->
+<svelte:head>
+  <title>Action without client JavaScript | skgo example</title>
+</svelte:head>
 <main class="card">
   <p><a href="/actions">Actions</a></p>
   <h1 data-testid="no-client-title">Actions without client JavaScript</h1>
   <p>
     The Go action and page load render this document. This page sets csr=false.
   </p>
-  <noscript
-    ><p data-testid="no-client-noscript">
+  <noscript>
+    <p data-testid="no-client-noscript">
       JavaScript is disabled; the native form still works.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   <div class="columns">
     <div>
       <form
@@ -27,26 +27,26 @@
         action="?/save"
         novalidate
       >
-        <label
-          >Name <input
+        <label>
+          Name <input
             name="name"
             value={rejected ? rejected.name : data.profile.name}
-          /></label
-        >
-        <label
-          >Email <input
+          />
+        </label>
+        <label>
+          Email <input
             name="email"
             value={rejected ? rejected.email : data.profile.email}
-          /></label
-        >
+          />
+        </label>
         {#if rejected}<p data-testid="no-client-email-error" class="error">
             {rejected.emailError}
           </p>{/if}
-        <label
-          >Biography <textarea name="biography"
+        <label>
+          Biography <textarea name="biography"
             >{rejected ? rejected.biography : data.profile.biography}</textarea
-          ></label
-        >
+          >
+        </label>
         <button type="submit">Save profile</button>
       </form>
       <form method="POST" action="?/forbidden">

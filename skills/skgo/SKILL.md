@@ -126,8 +126,8 @@ framework spans come from Node and need a Node provider preloaded outside
 `src/`. Do not add `src/instrumentation.server.*`: skgo's adapter does not
 declare instrumentation support, so Kit refuses it.
 
-Development currently requires exactly Go 1.27.4 on macOS ARM64 or Linux AMD64,
-Node `^22.18.0 || ^24.11.0 || >=26.0.0` and VitePlus 1.8.0 or newer. The Go host builds
+Development currently requires exactly Go 1.27.5 on macOS ARM64 or Linux AMD64,
+Node `^22.18.0 || ^24.11.0 || >=26.0.0` and VitePlus 1.10.0 or newer. The Go host builds
 without cgo. Compatible Go edits update the host; changes classified as requiring
 a full rebuild replace it and may reset Go state. A compatible edit the native
 loader rejects with an error, such as a relocation failure, takes the same

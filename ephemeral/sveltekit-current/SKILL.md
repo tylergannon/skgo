@@ -7,7 +7,7 @@ description: Map SvelteKit 3 behavior from skgo's pinned Kit source before chang
 
 Treat Kit as the specification. Before changing a mirrored feature, read its
 implementation in the installed `example/web/node_modules/@sveltejs/kit`
-package, verified as version `3.4.1` against the frozen lockfile. Each worktree
+package, verified as version `3.5.2` against the frozen lockfile. Each worktree
 installs its own pinned package; do not depend on another checkout's ignored
 reference directory. Use the official GitHub release for the target tag to
 identify migrations since the prior pin.
@@ -16,8 +16,8 @@ Kit 3 facts that overturn older SvelteKit assumptions:
 
 - Configuration is passed to `sveltekit(...)` in `vite.config.ts`; there is no
   app-owned `svelte.config.js` in this repository.
-- Kit requires Node 22.17+, Vite 8.0.12+, Svelte 5.57.1+, and TypeScript 6.
-  TypeScript 7 is not a compatible substitute for the `typescript` package.
+- Kit requires Node 22.17+, Vite 8.0.12+, Svelte 5.57.1+, and TypeScript 6 or 7.1+. The stable TypeScript 7.0.2 remains outside
+  that peer range.
 - `kit.paths.origin`, when set, is compiled into the build as the origin
   Kit's CSRF check treats as its own and the origin prerendering uses;
   `event.url` still comes from the request. Unset (the default), the CSRF check
@@ -107,3 +107,5 @@ silently ignored; binary form parsing rejects excessive sparse-array gaps and
 non-canonical or non-array indexes; remote modules load outside the request
 store. The declared-Inputs queue source remains byte-identical to 3.4.0, so the
 same correction applies under 3.4.1's distinct exact patch identity.
+
+Verified 3.5.x changes: Kit 3.5.0 supports TypeScript 7.1+ and tsrs; 3.5.1 fixes content types for dev `read` assets; 3.5.2 handles early streamed-data rejections during client hydration and navigation. The stock prerender queue hash is unchanged from 3.4.1.

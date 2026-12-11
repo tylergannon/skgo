@@ -85,12 +85,12 @@ for (const [name, body] of before) assert.equal(fs.readFileSync(path.join(root,'
 const vpDir = path.join(root, 'web/node_modules/vite-plus');
 fs.mkdirSync(vpDir, { recursive: true });
 for (const [version, error] of [
-  ['1.8.0', null], ['1.8.0+build.42', null], ['1.8.1', null],
-  ['1.10.0', null], ['2.0.0', null], ['1.9.0-beta.1', null],
-  ['1.4.0', /requires VitePlus 1\.8\.0 or newer/],
-  ['1.7.0', /requires VitePlus 1\.8\.0 or newer/],
-  ['1.7.99', /requires VitePlus 1\.8\.0 or newer/],
-  ['1.8.0-beta.1', /requires VitePlus 1\.8\.0 or newer/],
+  ['1.10.0', null], ['1.10.0+build.42', null], ['1.10.1', null],
+  ['1.11.0', null], ['2.0.0', null], ['1.11.0-beta.1', null],
+  ['1.4.0', /requires VitePlus 1\.10\.0 or newer/],
+  ['1.7.0', /requires VitePlus 1\.10\.0 or newer/],
+  ['1.7.99', /requires VitePlus 1\.10\.0 or newer/],
+  ['1.10.0-beta.1', /requires VitePlus 1\.10\.0 or newer/],
   ['garbage', /malformed VitePlus version/], ['1.7', /malformed VitePlus version/],
 	  ['1.07.0', /malformed VitePlus version/], ['1.8.0-beta.01', /malformed VitePlus version/]
 ]) {
