@@ -42,6 +42,6 @@
 	"devDependencies": {
 		"@sveltejs/sv-utils": "1.2.0",
 		"semver": "7.8.6",
-		"tsdown": "0.23.9"
+		"tsdown": "0.23.10"
 	}
 }

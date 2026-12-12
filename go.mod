@@ -3,13 +3,13 @@ module github.com/tylergannon/skgo
 go 1.27.5
 
 require (
-	github.com/dop251/goja v0.0.0-20261210182859-bc3d2a2b584b
+	github.com/dop251/goja v0.0.0-20261211211448-69b1258aead8
 	github.com/dop251/goja_nodejs v0.0.0-20261204204235-85041cb04762
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/tylergannon/devalue/v5 v5.0.0
 	github.com/tylergannon/polytype v1.10.0
 	go.opentelemetry.io/otel v1.48.0
-	go.opentelemetry.io/otel/sdk v1.47.0
+	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/sys v0.51.0

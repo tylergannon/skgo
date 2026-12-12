@@ -1,0 +1,6 @@
+# Dependency upkeep
+
+- Independent round 07 (`ephemeral/reviews/20261211-dependency-upkeep-round-07.md`) found a final-gap-count compatibility bug, an invalid old-consumer proof, and stale pins. Kit 3.5.2 `form-utils.js` checks the finished tree, so sparse indexed fields are now represented sparsely until the final reachable gap check; descending 1002-field submissions pass in both conversion paths. `just test` passed after repair.
+- The old-consumer proof must start with VitePlus 1.6.0, snapshot the initial catalog, and run the candidate update; the previous v0.46.3 scaffold inherited global VitePlus 1.10.0 and cannot prove this migration.
+- Updated root OTel SDK to 1.48.0 and goja to 20261211211448-69b1258aead8; Node pin 24.24.0, Lightpanda 1.0.8, and tsdown 0.23.10 (regenerated addon). The Lightpanda Linux release binary hash matches GitHub's published digest; the Linux installer could not complete on macOS with system PATH because sha256sum is unavailable. CI execution and full qualification remain required.
+- Registry 2026-12-12 reports Kit 3.5.2, Svelte 5.60.2, VitePlus 1.10.0/core 8.4.2000, Storybook 11.0.5, pnpm 12.29.0. Storybook and pnpm pins still need upgrading and real consumer qualification. Round 07 also identifies native-shell published-consumer follow-through; no PR or release exists.

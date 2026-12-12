@@ -257,7 +257,7 @@ func (t *fileTable) check() error {
 }
 
 // readMeta pulls the refresh keys out of the header's second element. A
-// a missing entry means no refreshes. A present malformed entry is a malformed
+// missing entry means no refreshes. A present malformed entry is a malformed
 // request: Kit 3.4.1 rejects it rather than silently dropping requested work.
 func readMeta(v any) (Meta, error) {
 	obj, ok := v.(*devalue.Object)
