@@ -25,35 +25,6 @@ Vite/Kit SSR and HMR, calling Go for application logic
   build commands and tool selection. Update/deploy runner infrastructure there;
   do not recreate repository-specific Docker or launchd runner fleets.
 
-## Upstream adoption
-
-- Keep every dependency on its latest stable release, including VitePlus,
-  SvelteKit and Svelte. If a newer release appears during upkeep, adopt it
-  and continue in the same run. Never freeze the target or defer the upgrade
-  to the next scheduled run.
-- Review every intervening Kit and Svelte release and compare the source.
-  Implement new features and changed behavior SKGo owns in Go or the adapter.
-  Adopt upstream capabilities that improve SKGo or replace workarounds.
-  Demonstrate the behavior in SKGo, including changes inherited from upstream.
-- Fix ordinary compatibility, build, test and infrastructure failures. Push
-  the work to a PR early. Prove both new apps and upgrades from the published
-  release, then carry the work through independent review, CI, merge, release
-  and verified downstream adoption. Recheck upstream before declaring success.
-- Ask Tyler to decide how to upgrade only in the rare case where a breaking
-  change makes proceeding without his judgment dangerous, unwise or very
-  likely to produce a faulty result. Explain the options and recommend one.
-  Pause only the affected work.
-
-## Unattended work
-
-When Tyler's decision is needed or progress is impossible after exhausting
-available recovery, notify Georgia immediately. Write one plain-text message
-to `~/.georgia/inbox/YYYYMMDDTHHMMSSZ-skgo-<random>.eml` using UTC. Follow
-`~/.georgia/README.md`. Include the impact, attempted fixes, recommended next
-step and conversation link. Verify delivery and report any delivery failure
-in the originating conversation. Continue all independent work. Routine
-failures under active repair need no alert.
-
 ## Rules
 
 - Kit is the spec. Read `example/web/node_modules/@sveltejs/kit` before any
