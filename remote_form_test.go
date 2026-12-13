@@ -420,9 +420,7 @@ func TestFormRejectsWrongMethodAndContentType(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, rs.Prefix()+sendMessage.ID(), nil)
 		rec := httptest.NewRecorder()
 		rs.ServeHTTP(rec, req)
-		if rec.Code != http.StatusMethodNotAllowed {
-			t.Fatalf("status = %d, want 405", rec.Code)
-		}
+		requireMethodError(t, rec)
 	})
 
 	t.Run("JSON body", func(t *testing.T) {

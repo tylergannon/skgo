@@ -155,13 +155,7 @@ func TestBatchQueryRefusesGet(t *testing.T) {
 	rec := httptest.NewRecorder()
 	rs.ServeHTTP(rec, req)
 
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("status = %d, want 405", rec.Code)
-	}
-	_, _, failure := envelope(t, rec.Body.Bytes())
-	if got, _ := failure["message"].(string); !strings.Contains(got, "must be invoked via POST") {
-		t.Errorf("message = %q", got)
-	}
+	requireMethodError(t, rec)
 }
 
 func TestBatchQueryRefusesAnUndecodablePayload(t *testing.T) {

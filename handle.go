@@ -7,7 +7,6 @@ import (
 	"html"
 	"io"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -278,7 +277,7 @@ type HandleConfig struct {
 type handleRoute struct {
 	trailingSlash string
 	id            string
-	pattern       *regexp.Regexp
+	pattern       *kitRoute
 	params        []ManifestParam
 	hasPage       bool
 }
@@ -287,7 +286,7 @@ type handleRoute struct {
 func (m Manifest) HandleConfig() HandleConfig {
 	cfg := HandleConfig{AppDir: m.AppDir, Base: m.Base, Version: m.Version, tracing: m.TracingServer}
 	for _, route := range m.Routes {
-		if re, err := regexp.Compile(kitPattern(route.Pattern)); err == nil {
+		if re, err := compileKitRoute(route.Pattern); err == nil {
 			cfg.routes = append(cfg.routes, handleRoute{trailingSlash: route.TrailingSlash, id: route.ID, pattern: re, params: route.Params, hasPage: route.Page != nil})
 		}
 	}

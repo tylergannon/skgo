@@ -23,7 +23,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -208,7 +207,7 @@ type Endpoints struct {
 type endpointRoute struct {
 	trailingSlash string
 	id            string
-	pattern       *regexp.Regexp
+	pattern       *kitRoute
 	params        []ManifestParam
 	// hasPage is true when the route also has a `+page`, which is what makes
 	// "page or endpoint?" a question kit answers by content negotiation.
@@ -293,7 +292,7 @@ func (es *Endpoints) SetErrorTemplate(template string) {
 func endpointRouting(routes []ManifestRoute, byRoute map[string]map[string]http.HandlerFunc) ([]*endpointRoute, error) {
 	var out []*endpointRoute
 	for _, route := range routes {
-		re, err := regexp.Compile(kitPattern(route.Pattern))
+		re, err := compileKitRoute(route.Pattern)
 		if err != nil {
 			return nil, fmt.Errorf("skgo: route %s has an unusable pattern %q: %w", route.ID, route.Pattern, err)
 		}

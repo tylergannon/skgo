@@ -427,20 +427,43 @@ func TestDuplicateRegistrationIsAnError(t *testing.T) {
 	}
 }
 
-func TestMethodMismatchIs405(t *testing.T) {
+func requireMethodError(t *testing.T, rec *httptest.ResponseRecorder) {
+	t.Helper()
+	kind, _, failure := envelope(t, rec.Body.Bytes())
+	if rec.Code != 200 || kind != "error" || failure["status"] != float64(405) || failure["message"] != "Method Not Allowed" {
+		t.Fatalf("method refusal: HTTP %d, body %s", rec.Code, rec.Body)
+	}
+}
+
+func TestRemoteMethodMismatchUsesRuntimeEnvelope(t *testing.T) {
 	q := NewQueryNoArg(testModule, "getTodos", func(ctx context.Context) (int, error) { return 1, nil })
 	c := NewCommandNoArg(testModule, "addTodo", func(ctx context.Context) (int, error) { return 1, nil })
 	rs := testRemotes(t, RemoteConfig{}, q, c)
 
 	rec := httptest.NewRecorder()
 	rs.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, rs.Prefix()+q.ID(), strings.NewReader("{}")))
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Errorf("POST to a query = %d, want 405", rec.Code)
-	}
+	requireMethodError(t, rec)
 
 	rec = httptest.NewRecorder()
 	rs.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, rs.Prefix()+c.ID(), nil))
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Errorf("GET to a command = %d, want 405", rec.Code)
+	requireMethodError(t, rec)
+}
+
+func TestMethodErrorReachesFrameworkHookBeforeCallingRemote(t *testing.T) {
+	query := NewQueryNoArg(testModule, "read", func(context.Context) (int, error) {
+		t.Fatal("called query on POST")
+		return 0, nil
+	})
+	rs := testRemotes(t, RemoteConfig{HandleError: func(_ context.Context, caught CaughtError) map[string]any {
+		if caught.Kind != "framework" || caught.Status != 405 || caught.Message != "Method Not Allowed" {
+			t.Errorf("caught %#v", caught)
+		}
+		return map[string]any{"message": "use GET"}
+	}}, query)
+	rec := httptest.NewRecorder()
+	rs.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, rs.Prefix()+query.ID(), nil))
+	_, _, failure := envelope(t, rec.Body.Bytes())
+	if rec.Code != 200 || failure["status"] != float64(405) || failure["message"] != "use GET" {
+		t.Fatalf("got %d %s", rec.Code, rec.Body)
 	}
 }

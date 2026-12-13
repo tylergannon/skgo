@@ -249,3 +249,30 @@ func TestParseRejectsMalformedRefreshes(t *testing.T) {
 		})
 	}
 }
+
+func TestBinaryArrayBudgetBeforeTransport(t *testing.T) {
+	for _, tc := range []struct {
+		name, header string
+		valid        bool
+	}{
+		{"shared at limit", `[[1,2],{"x":3,"y":3},{},[-7,1001,1000,4],"last"]`, true},
+		{"dense and sparse at limit", `[[1,2],[-7,999],{"extra":3},[-2]]`, true},
+		{"metadata over limit", `[[1,2],[-7,1000],{"extra":3},[-2]]`, false},
+		{"repeated index", `[[1,2],[-7,1002,0,3,0,3],{},"one"]`, false},
+		{"transport payload", `[[1,2],["Receipt",3],{},[-7,1001]]`, false},
+		{"large sparse", `[[1,2],[-7,4294967295],{}]`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := make([]byte, 7+len(tc.header))
+			binary.LittleEndian.PutUint32(body[1:5], uint32(len(tc.header)))
+			copy(body[7:], tc.header)
+			_, _, err := ParseWith(body, map[string]func(any) (any, error){"Receipt": func(any) (any, error) {
+				t.Fatal("decoded transport before enforcing the array budget")
+				return nil, nil
+			}})
+			if tc.valid && err != nil || !tc.valid && !errors.Is(err, ErrBadRequest) {
+				t.Fatalf("valid=%v, got %v", tc.valid, err)
+			}
+		})
+	}
+}

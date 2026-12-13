@@ -57,16 +57,20 @@ and the [intervening releases](https://github.com/sveltejs/kit/releases).
   come through Kit. Go loads use Go calls and have no Kit remote result cache
   to serialize. Kit owns the crawler, preloads, manifest generation and sync.
 - 3.4.0 adds the remote file span attribute and method enforcement. The adapter
-  opts out of Node preview. The scaffold's preview script runs the Go app.
+  opts out of Node preview. Method errors use status 405 in a 200 envelope. The scaffold's preview script runs the Go app.
 - 3.4.1 applies origin checks to hyperlink pings and preserves Accept in Vary
   after application headers on negotiated responses. Go handler tests cover
   both. Remote requests reject malformed refresh metadata and form conversion
-  bounds missing indexes across the finished submission, including binary forms.
-  Go uses RE2 for route matching and a producer per live request. It does not
+  bounds missing indexes across the finished submission. Binary forms count
+  array slots before devalue expands them or invokes transport decoders.
+  Kit's multi-parameter lookahead is translated for RE2, with the first
+  separator checked against each capture. Go uses a producer per live request
+  and does not
   share Kit's JavaScript iterator or nested query cache.
 - 3.5.x brings streamed rejection handling to Kit's client and MIME detection
-  to its dev server. Production and dev client handoff passed. These checks
-  do not isolate every early rejection timing. Kit accepts TypeScript 6 or
+  to its dev server. Go observes a streamed rejection before hydration and
+  passes the original rejection to the late consumer. A Goja test exercises
+  that timing. Production and dev client handoff passed. Kit accepts TypeScript 6 or
   7.1+, so 6.0.3 remains the compatible stable version while latest is 7.0.2.
 
 The unchanged stock queue still needs the declared-Inputs correction under its

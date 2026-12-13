@@ -759,6 +759,22 @@ func (rs *Remotes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	span.SetAttributes(attribute.String("sveltekit.remote.call.type", remoteTraceKind(fn.kind)), attribute.String("sveltekit.remote.call.name", fn.name), attribute.String("sveltekit.remote.call.file", fn.module))
+	// Kit checks the method before decoding arguments or constructing caller
+	// metadata. Runtime framework errors travel in a 200 remote envelope.
+	want := http.MethodGet
+	if fn.kind == KindCommand || fn.kind == KindForm || fn.kind == KindBatch {
+		want = http.MethodPost
+	}
+	if r.Method != want && (fn.kind != KindPrerender || rs.cfg.Development) {
+		failure := &HTTPError{Status: 405, Message: "Method Not Allowed"}
+		caught := CaughtError{Kind: "framework", Status: failure.Status, Message: failure.Message}
+		var override map[string]any
+		if rs.cfg.HandleError != nil {
+			override = runHandleError(r.Context(), "", rs.cfg.HandleError, caught, nil)
+		}
+		rs.writeError(w, mergeCaughtError(failure, override))
+		return
+	}
 	if fn.kind == KindCommand || fn.kind == KindForm {
 		caller, err := rs.matchCaller(r)
 		if err != nil {
@@ -795,10 +811,6 @@ func (rs *Remotes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // third path segment, not query's payload parameter. The normal immutable
 // remote event and result envelope retain transport, errors and redirects.
 func (rs *Remotes) servePrerender(w http.ResponseWriter, r *http.Request, fn *Remote, payload string) {
-	if r.Method != http.MethodGet {
-		rs.writeErrorStatus(w, &HTTPError{Status: http.StatusMethodNotAllowed, Message: "`prerender` functions must be invoked via GET request, not " + r.Method}, http.StatusMethodNotAllowed)
-		return
-	}
 	call, err := rs.parsePayload(payload)
 	if err != nil {
 		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
@@ -824,14 +836,6 @@ func (rs *Remotes) servePrerender(w http.ResponseWriter, r *http.Request, fn *Re
 func notFound() *HTTPError { return &HTTPError{Status: 404, Message: "Error: 404"} }
 
 func (rs *Remotes) serveQuery(w http.ResponseWriter, r *http.Request, fn *Remote) {
-	if r.Method != http.MethodGet {
-		rs.writeErrorStatus(w, &HTTPError{
-			Status:  405,
-			Message: "`query` functions must be invoked via GET request, not " + r.Method,
-		}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	payload := rawPayload(r.URL)
 	arg, present, err := remotearg.ParsePayloadWith(payload, rs.codecs())
 	if err != nil {
@@ -864,14 +868,6 @@ func (rs *Remotes) serveQuery(w http.ResponseWriter, r *http.Request, fn *Remote
 }
 
 func (rs *Remotes) serveCommand(w http.ResponseWriter, r *http.Request, fn *Remote) {
-	if r.Method != http.MethodPost {
-		rs.writeErrorStatus(w, &HTTPError{
-			Status:  405,
-			Message: "`command` functions must be invoked via POST request, not " + r.Method,
-		}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	var body struct {
 		Payload   string          `json:"payload"`
 		Refreshes json.RawMessage `json:"refreshes"`

@@ -348,8 +348,7 @@ func TestStaticHandlerServesARestParameterRoute(t *testing.T) {
 	}
 }
 
-// TestKitPatternLeavesEverythingElseAlone: the translation is one construct,
-// not a rewrite of kit's regular expressions.
+// Rest captures include newlines. Escaped literals must remain unchanged.
 func TestKitPatternLeavesEverythingElseAlone(t *testing.T) {
 	for src, want := range map[string]string{
 		`^\/$`:                     `^\/$`,
@@ -360,7 +359,11 @@ func TestKitPatternLeavesEverythingElseAlone(t *testing.T) {
 		// escaped bracket must not be mistaken for the rest construct.
 		`^\/a\[\^\]b\/?$`: `^\/a\[\^\]b\/?$`,
 	} {
-		if got := kitPattern(src); got != want {
+		route, err := compileKitRoute(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := route.pattern.String(); got != want {
 			t.Fatalf("kitPattern(%q) = %q, want %q", src, got, want)
 		}
 	}

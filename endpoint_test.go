@@ -917,3 +917,15 @@ func TestRouteResolutionPrecedesSlashNormalizationAndHandle(t *testing.T) {
 		}
 	}
 }
+
+func TestEndpointStopsAtFirstKitSeparator(t *testing.T) {
+	const id = "/[a]--[b]-[c]"
+	cfg := endpointFixture(nil, nil, nil)
+	cfg.Routes = []ManifestRoute{{ID: id, Pattern: `^\/([^/](?:(?!--)[^/])*?)--([^/](?:(?!-)[^/])*?)-([^/]+?)\/?$`, Params: []ManifestParam{{Name: "a"}, {Name: "b"}, {Name: "c"}}, Endpoint: &ManifestEndpoint{Methods: []string{"GET"}}}}
+	h := newEndpoints(t, cfg, NewEndpoint(id, "GET", echo("matched")))
+	for input, want := range map[string]string{"/a--b-c": "matched", "/a--bc": "page", "/a-b--c-d": "matched", "/a---b-c": "matched", "/a--b-": "page"} {
+		if got := body(t, request(t, h, "GET", input, nil)); got != want {
+			t.Errorf("%s: got %q, want %q", input, got, want)
+		}
+	}
+}

@@ -110,4 +110,8 @@ non-canonical or non-array indexes; remote modules load outside the request
 store. The declared-Inputs queue source remains byte-identical to 3.4.0, so the
 same correction applies under 3.4.1's distinct exact patch identity.
 
-Verified 3.5.x changes: Kit 3.5.0 supports TypeScript 7.1+ and tsrs; 3.5.1 fixes content types for dev `read` assets; 3.5.2 handles early streamed-data rejections during client hydration and navigation. The stock prerender queue hash is unchanged from 3.4.1.
+Kit 3.4.1 emits a negative lookahead for a required parameter followed by a
+literal separator and another parameter. Go translates it in compileKitRoute.
+Kit method errors at runtime carry status 405 inside a 200 response.
+
+Verified 3.5.x changes: Kit 3.5.0 supports TypeScript 7.1+ and tsrs; 3.5.1 fixes content types for dev `read` assets; 3.5.2 handles early streamed-data rejections during client hydration and navigation. Go must also attach the rejection handler in its inline defer property. The stock prerender queue hash is unchanged from 3.4.1.

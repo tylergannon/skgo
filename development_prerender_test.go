@@ -79,9 +79,7 @@ func TestDevelopmentPrerenderHTTPRequiresGET(t *testing.T) {
 		t.Run(method, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			rs.Intercept(http.NotFoundHandler()).ServeHTTP(w, httptest.NewRequest(method, "/_app/remote/"+fn.ID(), nil))
-			if w.Code != http.StatusMethodNotAllowed || !strings.Contains(w.Body.String(), "`prerender` functions must be invoked via GET request, not "+method) {
-				t.Fatalf("status %d body %s", w.Code, w.Body)
-			}
+			requireMethodError(t, w)
 		})
 	}
 	if calls != 0 {

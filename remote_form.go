@@ -121,14 +121,6 @@ func (v *Invalid) Error() string {
 func Form(fn any) Marker { _ = fn; return Marker{} }
 
 func (rs *Remotes) serveForm(w http.ResponseWriter, r *http.Request, fn *Remote) {
-	if r.Method != http.MethodPost {
-		rs.writeErrorStatus(w, &HTTPError{
-			Status:  405,
-			Message: "`form` functions must be invoked via POST request, not " + r.Method,
-		}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	// Kit refuses a non-form content type with 415 before it reads a byte,
 	// because the form content types are the ones a cross-origin <form> can
 	// send and so the ones its CSRF protection is written around.

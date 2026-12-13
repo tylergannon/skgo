@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dop251/goja"
 	"github.com/tylergannon/devalue/v5"
 	"github.com/tylergannon/skgo/internal/ssr"
 )
@@ -82,6 +83,27 @@ func assembled(t *testing.T, s *SSR, plan documentPlan) (string, *promiseTable) 
 	return document, promises
 }
 
+func TestStreamedRejectionBeforeHydration(t *testing.T) {
+	vm := goja.New()
+	vm.SetPromiseRejectionTracker(func(_ *goja.Promise, op goja.PromiseRejectionOperation) {
+		if op == goja.PromiseRejectionReject {
+			t.Error("unhandled rejection before hydration")
+		}
+	})
+	if _, err := vm.RunString(`const deferred = new Map();
+		const boot = {` + deferProperty + `};
+		const pending = boot.defer(1);
+		deferred.get(1).reject("early failure");`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vm.RunString(`let received; pending.catch(reason => { received = reason; });`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := vm.RunString("received"); err != nil || got.String() != "early failure" {
+		t.Fatalf("late consumer received %v, %v", got, err)
+	}
+}
+
 func TestDocumentCarriesTheDeferredPlaceholderAndKitsPlumbing(t *testing.T) {
 	orders := pending()
 	s := streamer(nil)
@@ -110,9 +132,9 @@ func TestDocumentCarriesTheDeferredPlaceholderAndKitsPlumbing(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"defer: (id) => new Promise((fulfil, reject) => {\n" +
-			"\t\t\t\t\t\t\tdeferred.set(id, { fulfil, reject });\n" +
-			"\t\t\t\t\t\t})",
+		"defer: (id) => {",
+		"promise.catch(() => {});",
+		"return promise;",
 		"resolve: async (id, fn) => {\n" +
 			"\t\t\t\t\t\t\tconst [data, error] = fn();\n" +
 			"\n" +

@@ -267,9 +267,15 @@ func (s *SSR) bootScript(baseExpression string, prefixed func(string) string, pl
 // array calls to obtain the promise a page is rendering its pending branch
 // against, keeping the two halves of it where the chunk that settles it can
 // find them.
-const deferProperty = "defer: (id) => new Promise((fulfil, reject) => {\n" +
-	"\t\t\t\t\t\t\tdeferred.set(id, { fulfil, reject });\n" +
-	"\t\t\t\t\t\t})"
+// An early chunk may reject before hydration attaches a consumer. Observe
+// the rejection immediately but return the original, still-rejected promise.
+const deferProperty = `defer: (id) => {
+							const promise = new Promise((fulfil, reject) => {
+								deferred.set(id, { fulfil, reject });
+							});
+							promise.catch(() => {});
+							return promise;
+						}`
 
 // resolveProperty is kit's `resolve`: what a chunk calls when a value the
 // server promised has arrived.

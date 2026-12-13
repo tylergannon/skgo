@@ -25,7 +25,7 @@ import (
 // It follows Kit's discriminated CaughtError while retaining validation
 // decoder details privately in Issues.
 type CaughtError struct {
-	// Kind is "app", "unknown" or "validation".
+	// Kind is "app", "framework", "unknown" or "validation".
 	Kind string
 	// Status and Message are the error's own fallback: what the visitor sees
 	// if the hook returns nothing. For "app" this is the app's own status and

@@ -16,7 +16,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
 	"runtime/debug"
 	"sort"
 	"strings"
@@ -180,7 +179,7 @@ type Loads struct {
 type dataRoute struct {
 	trailingSlash string
 	id            string
-	pattern       *regexp.Regexp
+	pattern       *kitRoute
 	params        []ManifestParam
 	// branch is `[...layouts, leaf]`; an entry is nil when that node has no
 	// server load, which is what the client is told with a `null` node.
@@ -266,7 +265,7 @@ func loadRouting(cfg LoadConfig, byModule map[string]*ServerLoad) ([]*ServerLoad
 	}
 	var routes []*dataRoute
 	for _, route := range cfg.Routes {
-		re, err := regexp.Compile(kitPattern(route.Pattern))
+		re, err := compileKitRoute(route.Pattern)
 		if err != nil {
 			return nil, nil, fmt.Errorf("skgo: route %s has an unusable pattern %q: %w", route.ID, route.Pattern, err)
 		}

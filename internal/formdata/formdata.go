@@ -22,10 +22,12 @@
 package formdata
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 
@@ -136,7 +138,11 @@ func ParseWith(body []byte, transport map[string]func(any) (any, error)) (data a
 		}
 		revivers[key] = decode
 	}
-	parsed, err := devalue.Parse(string(body[headerBytes:headerEnd]), revivers)
+	header := body[headerBytes:headerEnd]
+	if err := checkArrayGaps(header); err != nil {
+		return nil, Meta{}, err
+	}
+	parsed, err := devalue.Parse(string(header), revivers)
 	if err != nil {
 		return nil, Meta{}, badRequest("%v", err)
 	}
@@ -151,9 +157,6 @@ func ParseWith(body []byte, transport map[string]func(any) (any, error)) (data a
 	}
 	meta, err = readMeta(pair[1])
 	if err != nil {
-		return nil, Meta{}, err
-	}
-	if err := checkParsedGaps(parsed); err != nil {
 		return nil, Meta{}, err
 	}
 	return pair[0], meta, nil
@@ -287,72 +290,58 @@ func readMeta(v any) (Meta, error) {
 	return meta, nil
 }
 
-// checkParsedGaps mirrors Kit's binary-form limit after devalue has resolved
-// references. Devalue's Go codec bounds the allocation made for sparse arrays;
-// this pass applies Kit's stricter total-hole policy before an app validates or
-// iterates the result.
-func checkParsedGaps(v any) error {
-	var gaps int
-	seen := map[any]bool{}
-	var visit func(any)
-	visit = func(v any) {
-		if gaps > maxGaps {
-			return
-		}
-		switch value := v.(type) {
-		case []any:
-			if len(value) == 0 {
-				return
-			}
-			key := fmt.Sprintf("array:%p:%d", &value[0], len(value))
-			if seen[key] {
-				return
-			}
-			seen[key] = true
-			for _, item := range value {
-				if _, hole := item.(devalue.HoleValue); hole {
-					gaps++
-					continue
-				}
-				visit(item)
-			}
-		case *devalue.Object:
-			if seen[value] {
-				return
-			}
-			seen[value] = true
-			for _, key := range value.Keys() {
-				item, _ := value.Get(key)
-				visit(item)
-			}
-		case *devalue.Map:
-			if seen[value] {
-				return
-			}
-			seen[value] = true
-			for _, entry := range value.Entries() {
-				visit(entry.Key)
-				visit(entry.Value)
-			}
-		case *devalue.Set:
-			if seen[value] {
-				return
-			}
-			seen[value] = true
-			for _, item := range value.Items() {
-				visit(item)
-			}
-		case *devalue.Boxed:
-			if seen[value] {
-				return
-			}
-			seen[value] = true
-			visit(value.Value)
-		}
+// Kit charges the whole form, including metadata and values consumed by
+// transport decoders. The Go codec expands sparse arrays into dense slices
+// and has no array creation hook. Count holes in the flat devalue table first:
+// each array has one slot regardless of how often it is referenced.
+func checkArrayGaps(header []byte) error {
+	const hole, sparse = -2, -7 // devalue's HOLE and SPARSE markers
+	var slots []json.RawMessage
+	if err := json.Unmarshal(header, &slots); err != nil {
+		return badRequest("invalid form header")
 	}
-	visit(v)
-	if gaps > maxGaps {
-		return badRequest("too many missing array indexes")
+	gaps := 0
+	for _, slot := range slots {
+		if len(slot) == 0 || slot[0] != '[' {
+			continue
+		}
+		// Tagged objects (including transport values) start with a string.
+		// Their array arguments are separate entries in the table.
+		if rest := bytes.TrimSpace(slot[1:]); len(rest) > 0 && rest[0] == '"' {
+			continue
+		}
+		var refs []float64
+		if err := json.Unmarshal(slot, &refs); err != nil {
+			return badRequest("invalid array")
+		}
+		if len(refs) > 0 && refs[0] == sparse {
+			// [SPARSE, length, index, reference, ...]. A repeated index
+			// fills only one position, just like an assignment in JavaScript.
+			if len(refs) < 2 || len(refs)%2 != 0 || refs[1] < 0 || refs[1] > float64(maxArrayIndex+1) || refs[1] != math.Trunc(refs[1]) {
+				return badRequest("invalid sparse array")
+			}
+			filled := make(map[float64]struct{}, len(refs)/2)
+			for i := 2; i < len(refs); i += 2 {
+				index := refs[i]
+				if index < 0 || index >= refs[1] || index != math.Trunc(index) {
+					return badRequest("invalid sparse index")
+				}
+				filled[index] = struct{}{}
+			}
+			if refs[1]-float64(len(filled)) > float64(maxGaps-gaps) {
+				return badRequest("too many missing array indexes")
+			}
+			gaps += int(refs[1]) - len(filled)
+		} else {
+			for _, ref := range refs {
+				if ref == hole {
+					gaps++
+				}
+			}
+		}
+		if gaps > maxGaps {
+			return badRequest("too many missing array indexes")
+		}
 	}
 	return nil
 }

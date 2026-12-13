@@ -187,7 +187,7 @@ importers:
     dependencies:
       sv:
         specifier: ^1.1.1
-        version: 1.1.1
+        version: 1.10.0
     devDependencies:
       '@sveltejs/sv-utils':
         specifier: 1.2.1
@@ -311,9 +311,6 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@sveltejs/sv-utils@1.0.2':
-    resolution: {integrity: sha512-iFK45T+Je0wswAtJ1sH2OtdpcsPDYlbwwO9joGKcEHsziZAKWaR9HjVMBkZkmjc+cu/uCJIemoV1tg4e25vHUQ==}
-
   '@sveltejs/sv-utils@1.2.1':
     resolution: {integrity: sha512-cV5qeQgIIkm999T3NfV7J5Ibu6FQmnVSO/mbJ89e1Y3wVWKwlqX5Hd+vDidMhIfKrw3JbcUL5jwdUS+H/3+1jg==}
 
@@ -424,8 +421,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  sv@1.1.1:
-    resolution: {integrity: sha512-oacW2Ju3nY4wGTsGgMFmy7QbyuEuX6hKfqhOTWbUWJdeyScoJvvDYFCue2hfk8AUS1kJO+HGv+tvw16DSxmE8w==}
+  sv@1.10.0:
+    resolution: {integrity: sha512-P7jRGdeb91ZOTVpsnlFPFYRCyErS7vhxH1dADlCNC/mcaNbFQPlIn4IGhIbB5LAfSB9bshGLpFSDPqlDHXcJMQ==}
     hasBin: true
 
   tinyexec@1.5.1:
@@ -549,8 +546,6 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@sveltejs/sv-utils@1.0.2': {}
-
   '@sveltejs/sv-utils@1.2.1': {}
 
   '@yuku-toolchain/darwin-arm64@0.30.1':
@@ -630,9 +625,9 @@ snapshots:
 
   semver@7.8.6: {}
 
-  sv@1.1.1:
+  sv@1.10.0:
     dependencies:
-      '@sveltejs/sv-utils': 1.0.2
+      '@sveltejs/sv-utils': 1.2.1
 
   tinyexec@1.5.1: {}
 

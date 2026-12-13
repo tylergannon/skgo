@@ -10,7 +10,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -265,7 +264,7 @@ func (m Middleware) intercept(cfg HandleConfig, next http.Handler, bind func(con
 			state.routeID, state.declared = build.RouteID, build.RouteParams
 			state.params, state.converted = build.Params, nil
 			if build.RoutePattern != "" {
-				pattern, compileErr := regexp.Compile(kitPattern(build.RoutePattern))
+				pattern, compileErr := compileKitRoute(build.RoutePattern)
 				if compileErr != nil {
 					http.Error(w, compileErr.Error(), 500)
 					return

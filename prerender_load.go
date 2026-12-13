@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"time"
 
 	"github.com/tylergannon/devalue/v5"
@@ -122,7 +121,7 @@ func runPrerenderLoad(ctx context.Context, in io.Reader, out io.Writer, transpor
 		input.Params, converted = state.params, state.converted
 	}
 	if input.RoutePattern != "" && hookStateOf(ctx) == nil {
-		pattern, err := regexp.Compile(kitPattern(input.RoutePattern))
+		pattern, err := compileKitRoute(input.RoutePattern)
 		if err != nil {
 			return fmt.Errorf("skgo: prerender route pattern: %w", err)
 		}

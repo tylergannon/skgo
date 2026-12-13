@@ -35,14 +35,6 @@ type liveErrorFrame struct {
 // on its own goroutine and hands values back over a channel, so every write to
 // the ResponseWriter happens here — a ResponseWriter is not safe to share.
 func (rs *Remotes) serveLive(w http.ResponseWriter, r *http.Request, fn *Remote) {
-	if r.Method != http.MethodGet {
-		rs.writeErrorStatus(w, &HTTPError{
-			Status:  405,
-			Message: "`query.live` functions must be invoked via GET request, not " + r.Method,
-		}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		rs.writeError(w, &HTTPError{Status: 500, Message: "Internal Error"})

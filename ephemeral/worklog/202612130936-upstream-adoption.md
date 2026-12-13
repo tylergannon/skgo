@@ -3,3 +3,6 @@ friction: sv's initial Svelte range retained 5.60.2 even on a fresh install afte
 correction: Kit 3.2.1 introduced the document byte hash. Kit 3.4.1 checks hyperlink pings and adds Accept to Vary after application headers. The pre-fix handler returned 200 on a cross-origin ping and lost Accept on both 503 responses.
 decision: Storybook 11 no longer declares the old VitePlus peer. Only existing Storybook 10.6.2 consumers need the scoped compatibility rule.
 friction: The native coexistence fixture proxy only serves its provisional host. A plugin minimum above that host made Go request a missing release archive. Keep the test version above the released minimum and use it for the module, artifact and host.
+correction: The browser upgrade alone cannot fix inline hydration code assembled by Go. Exercise a rejection before a consumer attaches. Kit also emits lookahead for multi-parameter segments, so a manifest must pass through the shared route compiler before any handler can start.
+correction: Runtime method mismatches carry status 405 in the JSON envelope over HTTP 200. Count devalue array holes from the wire table before transport revivers can hide an array, and before sparse expansion.
+friction: A frozen sv peer stayed on 1.1.1 despite the CLI resolving 1.10.0 for scaffolding. Use vp update sv --no-save to refresh the lock within the supported peer range.

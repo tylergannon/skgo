@@ -228,11 +228,5 @@ func TestLiveRejectsNonGet(t *testing.T) {
 	rec := httptest.NewRecorder()
 	rs.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, rs.Prefix()+fn.ID(), strings.NewReader("{}")))
 
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("status = %d, want 405", rec.Code)
-	}
-	kind, _, httpErr := envelope(t, rec.Body.Bytes())
-	if kind != "error" || httpErr["status"] != float64(405) {
-		t.Errorf("envelope = %q %#v", kind, httpErr)
-	}
+	requireMethodError(t, rec)
 }
