@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tylergannon/skgo/internal/kithash"
 	"github.com/tylergannon/skgo/internal/ssr"
 )
 
@@ -354,7 +353,8 @@ func TestResolveOptionsTransformPageChunkRunsOnceDoneOnTheAssembledDocument(t *t
 	if !strings.Contains(body, `<html data-mark="x">`) || strings.Contains(body, "<html>") {
 		t.Errorf("the transformed document was not served:\n%s", body)
 	}
-	etag := `"` + kithash.Bytes([]byte(body)) + `"`
+	// Kit 3.5.2 hash_bytes over the transformed options fixture.
+	const etag = `"rv4uiq"`
 	if got := rec.Header().Get("ETag"); got != etag {
 		t.Errorf("ETag = %s, want the hash of the transformed finite document %s", got, etag)
 	}
@@ -716,5 +716,24 @@ func TestApplicationETagRevalidatesThroughHandler(t *testing.T) {
 	rec := optionsGet(app.handler, "/", http.Header{"If-None-Match": {`"app-v1"`}})
 	if rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
 		t.Fatalf("status %d, body %q; want 304 and no body", rec.Code, rec.Body.String())
+	}
+}
+
+func TestRevalidateOnlyAfterHandleReturns(t *testing.T) {
+	app := optionsStack(t, func(ctx context.Context, event *Event, resolve Resolve) (*http.Response, error) {
+		if err := event.SetHeader("ETag", `"app-v1"`); err != nil {
+			return nil, err
+		}
+		resp, err := resolve(ctx)
+		if err == nil {
+			resp.Header.Set("ETag", `"app-v2"`)
+		}
+		return resp, err
+	})
+	for input, want := range map[string]int{`"app-v1"`: 200, `"app-v2"`: 304, `W/"app-v2"`: 304} {
+		rec := optionsGet(app.handler, "/", http.Header{"If-None-Match": {input}})
+		if rec.Code != want || rec.Header().Get("ETag") != `"app-v2"` || (want == 200) != strings.Contains(rec.Body.String(), "<p>route=/ status=200</p>") || (want == 304 && rec.Body.Len() != 0) {
+			t.Errorf("If-None-Match %s: got %d %v %s", input, rec.Code, rec.Header(), rec.Body.String())
+		}
 	}
 }

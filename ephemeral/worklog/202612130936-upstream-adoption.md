@@ -7,3 +7,5 @@ correction: The browser upgrade alone cannot fix inline hydration code assembled
 correction: Runtime method mismatches carry status 405 in the JSON envelope over HTTP 200. Count devalue array holes from the wire table before transport revivers can hide an array, and before sparse expansion.
 friction: A frozen sv peer stayed on 1.1.1 despite the CLI resolving 1.10.0 for scaffolding. Use vp update sv --no-save to refresh the lock within the supported peer range.
 correction: A remote method refusal is a remote_error in the Zig SDK. Its real client decoded the envelope correctly. Update the SDK contract alongside the Go handler fixture.
+correction: The outer handle hook can replace an ETag or Vary after inner rendering. Revalidate the final response, keep every Vary value on 304 and test overrides through middleware. Kit strips both characters of W/ on a weak validator.
+correction: Remote method errors and invalid refresh lists reach handleError with an immutable event. Assert cookie refusal and application error fields, and anchor the document validators in literal Kit results.

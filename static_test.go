@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-
-	"github.com/tylergannon/skgo/internal/kithash"
 )
 
 const testIndexHTML = "<!doctype html><html><body>boot</body></html>"
@@ -410,7 +408,7 @@ func TestFiniteDocumentETagFollowsKit34Rules(t *testing.T) {
 		headers documentHeaders
 		want    string
 	}{
-		{"ordinary bytes", nil, documentHeaders{}, `"` + kithash.Bytes([]byte(document)) + `"`},
+		{"ordinary bytes", nil, documentHeaders{}, `"1mk7vk9"`},
 		{"application etag", &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Etag": {`"application"`}}}}, documentHeaders{}, `"application"`},
 		{"no store", &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Cache-Control": {"private, no-store"}}}}, documentHeaders{}, ""},
 		{"nonce in document", nil, documentHeaders{Nonce: "one-time", ScriptNeedsNonce: true}, ""},

@@ -929,3 +929,47 @@ func TestEndpointStopsAtFirstKitSeparator(t *testing.T) {
 		}
 	}
 }
+
+func TestNegotiatedVaryThroughRequestMiddleware(t *testing.T) {
+	const id = "/dual"
+	m := Manifest{AppDir: "_app", Routes: []ManifestRoute{{ID: id, Pattern: "^/dual/?$", Page: &ManifestPage{Leaf: 0}, Endpoint: &ManifestEndpoint{Methods: []string{"GET"}}}}}
+	ls, err := NewLoads(m.LoadConfig("https://example.test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		accept, vary, tag, want string
+		code                    int
+	}{
+		{"text/html", "Origin", "", "Origin, Accept", 503},
+		{"application/json", "Cookie", "", "Cookie, Accept", 503},
+		{"application/json", "Origin", `"v1"`, "Origin, Accept", 304},
+		{"text/html", "*", `"v1"`, "*", 304},
+		{"application/json", "Origin, ACCEPT", `"v1"`, "Origin, ACCEPT", 304},
+	} {
+		reply := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("ETag", `"v1"`)
+			if tc.tag == "" {
+				http.Error(w, "unavailable", 503)
+				return
+			}
+			io.WriteString(w, "ok")
+		})
+		es, err := NewEndpoints(m.EndpointConfig("https://example.test"), NewEndpoint(id, "GET", reply))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := m.HandleConfig()
+		cfg.Loads = ls
+		h := Middleware(func(ctx context.Context, e *Event, resolve Resolve) (*http.Response, error) {
+			if err := e.SetHeader("Vary", tc.vary); err != nil {
+				return nil, err
+			}
+			return resolve(ctx)
+		}).Intercept(cfg, ls.Intercept(es.Intercept(reply)))
+		rec := mwDo(h, "GET", id, http.Header{"Accept": {tc.accept}, "If-None-Match": {tc.tag}})
+		if got := strings.Join(rec.Header().Values("Vary"), ", "); got != tc.want || rec.Code != tc.code {
+			t.Errorf("%+v: got status %d Vary %q body %s", tc, rec.Code, got, rec.Body.String())
+		}
+	}
+}

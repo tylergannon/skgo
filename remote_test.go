@@ -454,16 +454,22 @@ func TestMethodErrorReachesFrameworkHookBeforeCallingRemote(t *testing.T) {
 		t.Fatal("called query on POST")
 		return 0, nil
 	})
-	rs := testRemotes(t, RemoteConfig{HandleError: func(_ context.Context, caught CaughtError) map[string]any {
+	rs := testRemotes(t, RemoteConfig{HandleError: func(ctx context.Context, caught CaughtError) map[string]any {
+		ev := EventFrom(ctx)
+		if ev == nil || ev.Request().Method != http.MethodPost || !ev.IsRemoteRequest() || ev.SetCookie("probe", "1", CookieOptions{Path: "/"}) == nil {
+			t.Errorf("expected immutable remote POST event, got %#v", ev)
+		}
 		if caught.Kind != "framework" || caught.Status != 405 || caught.Message != "Method Not Allowed" {
 			t.Errorf("caught %#v", caught)
 		}
 		return map[string]any{"message": "use GET"}
 	}}, query)
-	rec := httptest.NewRecorder()
-	rs.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, rs.Prefix()+query.ID(), nil))
-	_, _, failure := envelope(t, rec.Body.Bytes())
-	if rec.Code != 200 || failure["status"] != float64(405) || failure["message"] != "use GET" {
-		t.Fatalf("got %d %s", rec.Code, rec.Body)
+	for _, handler := range []http.Handler{rs, Middleware(plain).Intercept(HandleConfig{AppDir: "_app"}, rs.Intercept(http.NotFoundHandler()))} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, rs.Prefix()+query.ID(), nil))
+		_, _, failure := envelope(t, rec.Body.Bytes())
+		if rec.Header().Get("Set-Cookie") != "" || rec.Code != 200 || failure["status"] != float64(405) || failure["message"] != "use GET" {
+			t.Fatalf("got %d %s", rec.Code, rec.Body)
+		}
 	}
 }

@@ -766,13 +766,7 @@ func (rs *Remotes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		want = http.MethodPost
 	}
 	if r.Method != want && (fn.kind != KindPrerender || rs.cfg.Development) {
-		failure := &HTTPError{Status: 405, Message: "Method Not Allowed"}
-		caught := CaughtError{Kind: "framework", Status: failure.Status, Message: failure.Message}
-		var override map[string]any
-		if rs.cfg.HandleError != nil {
-			override = runHandleError(r.Context(), "", rs.cfg.HandleError, caught, nil)
-		}
-		rs.writeError(w, mergeCaughtError(failure, override))
+		rs.writeFrameworkError(w, r, http.StatusMethodNotAllowed)
 		return
 	}
 	if fn.kind == KindCommand || fn.kind == KindForm {
@@ -882,12 +876,12 @@ func (rs *Remotes) serveCommand(w http.ResponseWriter, r *http.Request, fn *Remo
 	// that presence distinction through Go's decoder.
 	if body.Refreshes != nil {
 		if err := json.Unmarshal(body.Refreshes, &refreshes); err != nil || refreshes == nil {
-			rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
+			rs.writeFrameworkError(w, r, http.StatusBadRequest)
 			return
 		}
 	}
 	if err := validateRefreshes(refreshes); err != nil {
-		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
+		rs.writeFrameworkError(w, r, http.StatusBadRequest)
 		return
 	}
 
@@ -1078,6 +1072,19 @@ func (rs *Remotes) writeResult(w http.ResponseWriter, ev *Event, data map[string
 	h.Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	writeJSON(w, remoteResponse{Type: "result", Data: serialized})
+}
+
+// Kit exposes a framework error and the request to handleError. Give the
+// hook the same immutable event as a remote query, including request locals.
+func (rs *Remotes) writeFrameworkError(w http.ResponseWriter, r *http.Request, status int) {
+	failure := &HTTPError{Status: status, Message: http.StatusText(status)}
+	var override map[string]any
+	if rs.cfg.HandleError != nil {
+		event := rs.newEvent(r, false)
+		caught := CaughtError{Kind: "framework", Status: status, Message: failure.Message}
+		override = runHandleError(event.req.Context(), "", rs.cfg.HandleError, caught, nil)
+	}
+	rs.writeError(w, mergeCaughtError(failure, override))
 }
 
 func (rs *Remotes) writeError(w http.ResponseWriter, e any) {

@@ -1105,7 +1105,9 @@ func (s *SSR) write(w http.ResponseWriter, r *http.Request, shared *loadRequest,
 
 	// Only a 200 is revalidated away: a page that failed keeps the status it
 	// earned, because the browser reads the status and not only the body.
-	if etag != "" && status == http.StatusOK && etagMatches(r.Header.Get("If-None-Match"), etag) {
+	// With middleware, the handle hook can still change the body and tag.
+	// HandleConfig.finish compares the final representation in that case.
+	if hookStateOf(r.Context()) == nil && etag != "" && status == http.StatusOK && etagMatches(r.Header.Get("If-None-Match"), etag) {
 		header.Del("Content-Length")
 		w.WriteHeader(http.StatusNotModified)
 		return

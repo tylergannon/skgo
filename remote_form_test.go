@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -486,4 +487,45 @@ func TestInvalidCollectsIssues(t *testing.T) {
 	if !strings.Contains(err.Error(), "email:") || !strings.Contains(err.Error(), "body:") {
 		t.Errorf("Error() = %q, want both fields named", err.Error())
 	}
+}
+
+func TestMalformedRefreshesReachFrameworkHook(t *testing.T) {
+	command := NewCommandNoArg(testModule, "act", func(context.Context) (string, error) {
+		t.Fatal("called command with invalid refreshes")
+		return "", nil
+	})
+	form := NewForm(testModule, "post", func(context.Context, draft) (receipt, error) {
+		t.Fatal("called form with invalid refreshes")
+		return receipt{}, nil
+	})
+	calls := 0
+	rs := testRemotes(t, RemoteConfig{HandleError: func(ctx context.Context, caught CaughtError) map[string]any {
+		calls++
+		ev := EventFrom(ctx)
+		if caught.Kind != "framework" || caught.Status != 400 || caught.Message != "Bad Request" || ev == nil || ev.Request().Method != "POST" || ev.SetCookie("probe", "1", CookieOptions{Path: "/"}) == nil {
+			t.Errorf("bad framework error or mutable/missing event: %#v", caught)
+		}
+		return map[string]any{"support": "bad-list"}
+	}}, command, form)
+	check := func(rec *httptest.ResponseRecorder) {
+		t.Helper()
+		kind, _, failure := envelope(t, rec.Body.Bytes())
+		if calls != 1 || kind != "error" || rec.Code != 200 || failure["status"] != float64(400) || failure["support"] != "bad-list" || rec.Header().Get("Set-Cookie") != "" {
+			t.Fatalf("got %d hook calls, %d %s", calls, rec.Code, rec.Body)
+		}
+		calls = 0
+	}
+	for _, body := range []string{`{"payload":"","refreshes":null}`, `{"payload":"","refreshes":["invalid"]}`} {
+		req := httptest.NewRequest("POST", rs.Prefix()+command.ID(), strings.NewReader(body))
+		req.Header.Set("X-Sveltekit-Pathname", "/")
+		req.Header.Set("X-Sveltekit-Search", "")
+		rec := httptest.NewRecorder()
+		rs.ServeHTTP(rec, req)
+		check(rec)
+	}
+	const header = `[[1,2],{},{"remote_refreshes":3},[4],"invalid"]`
+	body := make([]byte, 7+len(header))
+	binary.LittleEndian.PutUint32(body[1:5], uint32(len(header)))
+	copy(body[7:], header)
+	check(postForm(rs, form, body))
 }

@@ -483,11 +483,7 @@ func (es *Endpoints) serve(w http.ResponseWriter, r *http.Request, next http.Han
 	// The page or endpoint can replace Vary, including on errors. Add the
 	// negotiation key only once the application's own headers are final.
 	if route.hasPage && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		negotiated := &headerWriter{ResponseWriter: w, apply: func(h http.Header) {
-			if !varies(h.Values("Vary"), "accept") {
-				h.Add("Vary", "Accept")
-			}
-		}}
+		negotiated := &headerWriter{ResponseWriter: w, apply: varyAccept}
 		defer negotiated.commit() // handlers returning an implicit empty 200
 		w = negotiated
 	}
@@ -789,6 +785,12 @@ func (r *endpointRoute) allowed() []string {
 		allowed = append(allowed, "HEAD")
 	}
 	return allowed
+}
+
+func varyAccept(h http.Header) {
+	if !varies(h.Values("Vary"), "accept") {
+		h.Add("Vary", "Accept")
+	}
 }
 
 // varies reports whether a Vary header field already covers name, or is `*`.

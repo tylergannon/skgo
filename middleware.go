@@ -237,10 +237,11 @@ func (m Middleware) intercept(cfg HandleConfig, next http.Handler, bind func(con
 			isSub:    fetchDepthOf(r.Context()) > 0,
 			response: &loadRequest{responseState: &responseState{headers: http.Header{}}},
 		}
-		hasPage := false
+		hasPage, negotiated := false, false
 		_, buildRequest := r.Context().Value(prerenderMatchKey{}).(prerenderRequestInput)
 		if !skipRoute && !buildRequest {
 			if route, params, converted, ok := cfg.matchRoute(routePath); ok {
+				negotiated = route.hasPage && route.hasEndpoint && !isRemote && (r.Method == http.MethodGet || r.Method == http.MethodHead)
 				state.converted, state.declared = converted, route.params
 				state.routeID, state.params, hasPage = route.id, params, route.hasPage
 				if !isData && !isRemote {
@@ -357,6 +358,9 @@ func (m Middleware) intercept(cfg HandleConfig, next http.Handler, bind func(con
 				response.Header[http.CanonicalHeaderKey(name)] = append([]string(nil), values...)
 			}
 			state.response.mu.Unlock()
+			if negotiated {
+				varyAccept(response.Header)
+			}
 			state.jar.writeMissingTo(response.Header)
 			return response, nil
 		}
@@ -525,14 +529,17 @@ func (cfg HandleConfig) finish(w http.ResponseWriter, r *http.Request, response 
 
 	if status == http.StatusOK && response.Header.Get("Etag") != "" {
 		etag := response.Header.Get("Etag")
-		match := strings.TrimPrefix(r.Header.Get("If-None-Match"), "W")
+		match := r.Header.Get("If-None-Match")
+		if strings.HasPrefix(match, `W/"`) {
+			match = match[2:]
+		}
 		if match == etag {
 			_ = response.Body.Close()
 			h := w.Header()
 			h.Set("Etag", etag)
 			for _, name := range []string{"Cache-Control", "Content-Location", "Date", "Expires", "Vary"} {
-				if v := response.Header.Get(name); v != "" {
-					h.Set(name, v)
+				for _, v := range response.Header.Values(name) {
+					h.Add(name, v)
 				}
 			}
 			for _, cookie := range response.Header.Values("Set-Cookie") {

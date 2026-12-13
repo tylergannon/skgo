@@ -155,7 +155,7 @@ func (rs *Remotes) serveForm(w http.ResponseWriter, r *http.Request, fn *Remote)
 
 	arg, meta, err := formdata.ParseWith(body, rs.cfg.Transport.revivers())
 	if err != nil {
-		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
+		rs.writeFrameworkError(w, r, http.StatusBadRequest)
 		return
 	}
 

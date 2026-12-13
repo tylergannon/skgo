@@ -194,7 +194,8 @@ type dataRoute struct {
 	errors []int
 	// hasPage is false for a route that is an endpoint and nothing else. Kit
 	// answers `__data.json` on one of those with a bare 404.
-	hasPage bool
+	hasPage     bool
+	hasEndpoint bool
 }
 
 // NewLoads builds a registry. Every load the built frontend declares must be
@@ -269,7 +270,7 @@ func loadRouting(cfg LoadConfig, byModule map[string]*ServerLoad) ([]*ServerLoad
 		if err != nil {
 			return nil, nil, fmt.Errorf("skgo: route %s has an unusable pattern %q: %w", route.ID, route.Pattern, err)
 		}
-		dr := &dataRoute{trailingSlash: route.TrailingSlash, id: route.ID, pattern: re, params: route.Params, hasPage: route.Page != nil, errors: route.Page.ErrorPages()}
+		dr := &dataRoute{trailingSlash: route.TrailingSlash, id: route.ID, pattern: re, params: route.Params, hasPage: route.Page != nil, hasEndpoint: route.Endpoint != nil, errors: route.Page.ErrorPages()}
 		for _, index := range route.Page.Branch() {
 			dr.nodes = append(dr.nodes, index)
 			if index < 0 || index >= len(nodes) {
