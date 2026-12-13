@@ -254,8 +254,8 @@ export default defineAddon({
 		if (vitePlus && !valid(vitePlus.version)) {
 			throw new Error(`skgo found a malformed VitePlus version: ${vitePlus.version}`);
 		}
-		if (vitePlus && lt(vitePlus.version, '1.6.0')) {
-			throw new Error(`skgo requires VitePlus 1.6.0 or newer; found ${vitePlus.version}. Upgrade VitePlus before adding skgo.`);
+		if (vitePlus && lt(vitePlus.version, '1.10.0')) {
+			throw new Error(`skgo requires VitePlus 1.10.0 or newer; found ${vitePlus.version}. Upgrade VitePlus before adding skgo.`);
 		}
 		const vitestVersion = vitePlus?.dependencies?.vitest;
 
@@ -263,6 +263,8 @@ export default defineAddon({
 			file.package,
 			transforms.json(({ data }) => {
 				data.name = applicationName;
+				// sv's range can retain a previous Svelte release in the initial lock.
+				data.devDependencies.svelte = '5.61.0';
 				// Vitest's upstream add-on writes `npm run`; VitePlus owns the
 				// package manager, so the test entry runs through it.
 				data.scripts.test = 'vp run test:unit --run';
@@ -297,18 +299,6 @@ export default defineAddon({
 		// catalog. It applies only to the generated project's installs; the
 		// separate Storybook dlx environment receives its own explicit flag.
 		sv.file('pnpm-workspace.yaml', pnpm.allowBuilds({ cwd, packages: ['esbuild'] }));
-		if (vitePlus) {
-			// Storybook 10.6.2's optional peer predates VitePlus 1.0. The
-			// generated project uses its installed VitePlus for this peer.
-			sv.file('pnpm-workspace.yaml', transforms.yaml(({ data }) => {
-				const rules = data.get('peerDependencyRules');
-				const value = rules?.toJSON?.() ?? rules ?? {};
-				value.allowedVersions ??= {};
-				value.allowedVersions['storybook@10.6.2>vite-plus'] = vitePlus.version;
-				data.set('peerDependencyRules', value);
-			}));
-		}
-
 		sv.file('.gitignore', (content) => {
 			const outputRule = '\n/build\n';
 			if (content.includes('!/build/.gitkeep')) return false;

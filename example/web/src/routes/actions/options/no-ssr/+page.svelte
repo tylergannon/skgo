@@ -9,9 +9,9 @@
   }
 </script>
 
-<svelte:head
-  ><title>Action with client rendering | skgo example</title></svelte:head
->
+<svelte:head>
+  <title>Action with client rendering | skgo example</title>
+</svelte:head>
 <main class="card">
   <p><a href="/actions">Actions</a></p>
   <h1 data-testid="no-ssr-title">Client-rendered actions</h1>
@@ -19,11 +19,11 @@
     This page sets ssr=false. A native POST returns a shell; Kit draws the
     ordinary page after boot.
   </p>
-  <noscript
-    ><p data-testid="no-ssr-noscript">
+  <noscript>
+    <p data-testid="no-ssr-noscript">
       JavaScript is disabled; this page needs client rendering.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   <div class="columns">
     <div>
       {#each ["native", "enhanced"] as mode}
@@ -35,32 +35,34 @@
           use:onlyEnhance={mode}
         >
           <h2>{mode === "native" ? "Native save" : "Enhanced save"}</h2>
-          <label
-            >Name <input
+          <label>
+            Name <input
               name="name"
               value={rejected ? rejected.name : data.profile.name}
-            /></label
-          >
-          <label
-            >Email <input
+            />
+          </label>
+          <label>
+            Email <input
               name="email"
               value={rejected ? rejected.email : data.profile.email}
-            /></label
-          >
-          <label
-            >Biography <textarea name="biography"
+            />
+          </label>
+          <label>
+            Biography <textarea name="biography"
               >{rejected
                 ? rejected.biography
                 : data.profile.biography}</textarea
-            ></label
-          >
+            >
+          </label>
           <button type="submit">Save profile</button>
         </form>
       {/each}
       <form method="POST" action="?/signIn">
-        <input type="hidden" name="username" value="ada" /><button type="submit"
-          >Native sign in</button
+        <input type="hidden" name="username" value="ada" /><button
+          type="submit"
         >
+          Native sign in
+        </button>
       </form>
       <form method="POST" action="?/forbidden">
         <button type="submit">Try forbidden action</button>

@@ -2,6 +2,7 @@ package formdata
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"testing"
@@ -116,10 +117,42 @@ func TestConvertRefusesPrototypePollution(t *testing.T) {
 }
 
 func TestConvertRefusesAPathTheFieldProxyCouldNotHaveMade(t *testing.T) {
-	for _, path := range []string{"[0]", "foo.0", "foo[bar]"} {
+	for _, path := range []string{"[0]", "foo.0", "foo[bar]", "items[01]", "items[4294967295]"} {
 		if _, err := Convert("form", []Entry{text(path+"/form", "x")}); !errors.Is(err, ErrBadRequest) {
 			t.Errorf("%s was accepted: %v", path, err)
 		}
+	}
+}
+
+func TestConvertLimitsMissingArrayIndexes(t *testing.T) {
+	_, err := Convert("form", []Entry{text("items[1001]/form", "x")})
+	if !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("large sparse form = %v, want malformed form error", err)
+	}
+
+	_, err = Convert("form", []Entry{text("first[1000]/form", "x"), text("second[1]/form", "x")})
+	if !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("combined sparse form = %v, want malformed form error", err)
+	}
+}
+
+func TestConvertAcceptsDenseArraySubmittedInDescendingOrder(t *testing.T) {
+	entries := make([]Entry, 0, 1002)
+	for i := 1001; i >= 0; i-- {
+		entries = append(entries, text(fmt.Sprintf("items[%d]/form", i), "x"))
+	}
+	for _, convert := range []struct {
+		name string
+		run  func() error
+	}{
+		{"converted", func() error { _, err := Convert("form", entries); return err }},
+		{"raw", func() error { _, err := ConvertRaw("form", entries); return err }},
+	} {
+		t.Run(convert.name, func(t *testing.T) {
+			if err := convert.run(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 

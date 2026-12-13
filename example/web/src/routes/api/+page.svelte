@@ -125,9 +125,9 @@
   DELETE it (a method this route does not declare)
 </button>
 
-<button data-testid="api-query" type="button" onclick={query}
-  >QUERY for “adapter”</button
->
+<button data-testid="api-query" type="button" onclick={query}>
+  QUERY for “adapter”
+</button>
 
 {#if matches}
   <ul data-testid="api-query-results">

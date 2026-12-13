@@ -71,6 +71,22 @@ func TestDevelopmentPrerenderHTTPPreservesErrorsAndRedirects(t *testing.T) {
 	}
 }
 
+func TestDevelopmentPrerenderHTTPRequiresGET(t *testing.T) {
+	calls := 0
+	fn := NewRemote(RemoteSpec{Kind: KindPrerender, Module: "src/routes/about/about.remote.ts", Name: "receipt", Call: func(context.Context, Call) (any, error) { calls++; return "unexpected", nil }})
+	rs := testRemotes(t, RemoteConfig{Development: true}, fn)
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
+		t.Run(method, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			rs.Intercept(http.NotFoundHandler()).ServeHTTP(w, httptest.NewRequest(method, "/_app/remote/"+fn.ID(), nil))
+			requireMethodError(t, w)
+		})
+	}
+	if calls != 0 {
+		t.Fatalf("prerender body called %d times", calls)
+	}
+}
+
 func TestDevelopmentPrerenderSSRDocumentRunsGoWithoutRecordedArtifact(t *testing.T) {
 	calls := 0
 	fn := NewRemote(RemoteSpec{Kind: KindPrerender, Module: "src/routes/about/about.remote.ts", Name: "receipt", Call: func(_ context.Context, c Call) (any, error) {

@@ -77,6 +77,9 @@ func Convert(formID string, entries []Entry) (any, error) {
 		}
 	}
 
+	if err := checkConvertedGaps(result); err != nil {
+		return nil, err
+	}
 	return settle(result), nil
 }
 
@@ -166,9 +169,13 @@ func nan() float64 {
 // pathPattern is kit's `path_regex`. A name that does not match it never came
 // from the field proxy, and walking it would be a way to reach places in the
 // argument the form does not describe.
-var pathPattern = regexp.MustCompile(`^[a-zA-Z_$]\w*(\.[a-zA-Z_$]\w*|\[\d+\])*$`)
+var pathPattern = regexp.MustCompile(`^[a-zA-Z_$]\w*(\.[a-zA-Z_$]\w*|\[(?:0|[1-9]\d*)\])*$`)
 
 var pathSeparators = regexp.MustCompile(`[.\[\]]`)
+
+// maxArrayIndex is JavaScript's largest array index. The next integer changes
+// an object's property rather than extending its length, so Kit rejects it.
+const maxArrayIndex = uint64(1<<32 - 2)
 
 // splitPath is kit's `split_path`: "author.name" is ["author","name"] and
 // "tags[0]" is ["tags","0"].
@@ -180,6 +187,12 @@ func splitPath(path string) ([]string, error) {
 	out := parts[:0]
 	for _, part := range parts {
 		if part != "" {
+			if isIndex(part) {
+				n, err := strconv.ParseUint(part, 10, 64)
+				if err != nil || n > maxArrayIndex {
+					return nil, badRequest("invalid path %s", path)
+				}
+			}
 			out = append(out, part)
 		}
 	}
@@ -189,22 +202,51 @@ func splitPath(path string) ([]string, error) {
 // arrayNode is a JavaScript array while the tree is being built. It is a
 // pointer so that a nested array can grow without its parent having to be
 // rewritten, and it becomes a plain []any once the whole submission is in.
-type arrayNode struct{ items []any }
-
-func (a *arrayNode) get(i int) (any, bool) {
-	if i < 0 || i >= len(a.items) {
-		return nil, false
-	}
-	return a.items[i], a.items[i] != devalue.Hole
+type arrayNode struct {
+	items  map[int]any
+	length int
 }
 
-// set writes one element, extending the array with holes the way assigning
-// past the end of a JavaScript array does.
+func (a *arrayNode) get(i int) (any, bool) {
+	v, ok := a.items[i]
+	return v, ok
+}
+
 func (a *arrayNode) set(i int, v any) {
-	for len(a.items) <= i {
-		a.items = append(a.items, devalue.Hole)
+	if a.items == nil {
+		a.items = make(map[int]any)
 	}
 	a.items[i] = v
+	if i >= a.length {
+		a.length = i + 1
+	}
+}
+
+// checkConvertedGaps counts only the completed, reachable tree, as Kit does.
+// Sparse nodes avoid allocating an attacker-selected array length before the check.
+func checkConvertedGaps(root any) error {
+	stack := []any{root}
+	gaps := 0
+	for len(stack) > 0 {
+		node := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		switch v := node.(type) {
+		case *devalue.Object:
+			for _, key := range v.Keys() {
+				child, _ := v.Get(key)
+				stack = append(stack, child)
+			}
+		case *arrayNode:
+			gaps += v.length - len(v.items)
+			if gaps > maxGaps {
+				return badRequest("too many missing array indexes")
+			}
+			for _, child := range v.items {
+				stack = append(stack, child)
+			}
+		}
+	}
+	return nil
 }
 
 // setNested is kit's `set_nested_value`/`deep_set`: it walks the path,
@@ -258,7 +300,7 @@ func isIndex(key string) bool {
 			return false
 		}
 	}
-	return true
+	return key == "0" || key[0] != '0'
 }
 
 func checkPollution(key string) error {
@@ -313,7 +355,10 @@ func settle(node any) any {
 		}
 		return container
 	case *arrayNode:
-		out := make([]any, len(container.items))
+		out := make([]any, container.length)
+		for i := range out {
+			out[i] = devalue.Hole
+		}
 		for i, item := range container.items {
 			out[i] = settle(item)
 		}
@@ -374,6 +419,9 @@ func ConvertRaw(formID string, entries []Entry) (*devalue.Object, error) {
 		}
 	}
 
+	if err := checkConvertedGaps(result); err != nil {
+		return nil, err
+	}
 	settled, _ := settle(result).(*devalue.Object)
 	return settled, nil
 }

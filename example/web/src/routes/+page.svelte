@@ -186,8 +186,10 @@
   </div>
   <a
     href="https://github.com/tylergannon/skgo/tree/main/example"
-    target="_blank">Read the source ↗</a
+    target="_blank"
   >
+    Read the source ↗
+  </a>
 </div>
 
 <ul data-testid="capabilities">
@@ -197,8 +199,9 @@
         data-testid="capability-link"
         href={capability.href}
         data-sveltekit-reload={capability.reload ? "" : undefined}
-        >{capability.name}</a
       >
+        {capability.name}
+      </a>
       <p data-testid="capability-look">{capability.look}</p>
     </li>
   {/each}

@@ -386,6 +386,28 @@ func TestQueryAndTheFallbackReachTheGoHandlers(t *testing.T) {
 	}
 }
 
+func TestNegotiatedVaryAfterApplicationHeaders(t *testing.T) {
+	for _, tc := range []struct{ method, accept, vary, want string }{
+		{"GET", "text/html", "Origin", "Origin, Accept"},
+		{"HEAD", "application/json", "Cookie", "Cookie, Accept"},
+		{"GET", "application/json", "Origin, ACCEPT", "Origin, ACCEPT"},
+		{"GET", "text/html", "*", "*"},
+	} {
+		reply := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Vary", tc.vary)
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		})
+		es, err := NewEndpoints(endpointFixture(nil, nil, []string{"GET"}), NewEndpoint("/dual", "GET", reply))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp := request(t, es.Intercept(reply), tc.method, "/dual", http.Header{"Accept": {tc.accept}})
+		if got := strings.Join(resp.Header.Values("Vary"), ", "); got != tc.want || resp.StatusCode != 503 {
+			t.Errorf("%s %s: status %d Vary %q, want 503 and %q", tc.method, tc.accept, resp.StatusCode, got, tc.want)
+		}
+	}
+}
+
 // A route with both a `+page` and a `+server` is decided by the Accept header,
 // with kit's own preference: `*/*` — a curl, a fetch with no Accept — takes the
 // endpoint, and a browser navigation takes the page.
@@ -522,6 +544,8 @@ func TestACrossSiteFormPostIsRefused(t *testing.T) {
 	}{
 		{"no origin, form body", "", "application/x-www-form-urlencoded", http.StatusForbidden},
 		{"other origin, form body", "https://evil.test", "multipart/form-data", http.StatusForbidden},
+		{"other origin, ping", "https://evil.test", "text/ping", http.StatusForbidden},
+		{"same origin, ping", "https://example.test", "text/ping", http.StatusOK},
 		{"other origin, no content type", "https://evil.test", "", http.StatusForbidden},
 		{"own origin, form body", "https://example.test", "application/x-www-form-urlencoded", http.StatusOK},
 		// JSON is not a content type a cross-origin <form> can send, so kit
@@ -890,6 +914,62 @@ func TestRouteResolutionPrecedesSlashNormalizationAndHandle(t *testing.T) {
 		rec := get(t, app, path)
 		if rec.Code != 400 || strings.TrimSpace(rec.Body.String()) != "Server-side route resolution disabled" || rec.Header().Get("Location") != "" || calls != 0 {
 			t.Fatalf("%s status=%d headers=%v body=%s hookCalls=%d", path, rec.Code, rec.Header(), rec.Body.String(), calls)
+		}
+	}
+}
+
+func TestEndpointStopsAtFirstKitSeparator(t *testing.T) {
+	const id = "/[a]--[b]-[c]"
+	cfg := endpointFixture(nil, nil, nil)
+	cfg.Routes = []ManifestRoute{{ID: id, Pattern: `^\/([^/](?:(?!--)[^/])*?)--([^/](?:(?!-)[^/])*?)-([^/]+?)\/?$`, Params: []ManifestParam{{Name: "a"}, {Name: "b"}, {Name: "c"}}, Endpoint: &ManifestEndpoint{Methods: []string{"GET"}}}}
+	h := newEndpoints(t, cfg, NewEndpoint(id, "GET", echo("matched")))
+	for input, want := range map[string]string{"/a--b-c": "matched", "/a--bc": "page", "/a-b--c-d": "matched", "/a---b-c": "matched", "/a--b-": "page"} {
+		if got := body(t, request(t, h, "GET", input, nil)); got != want {
+			t.Errorf("%s: got %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestNegotiatedVaryThroughRequestMiddleware(t *testing.T) {
+	const id = "/dual"
+	m := Manifest{AppDir: "_app", Routes: []ManifestRoute{{ID: id, Pattern: "^/dual/?$", Page: &ManifestPage{Leaf: 0}, Endpoint: &ManifestEndpoint{Methods: []string{"GET"}}}}}
+	ls, err := NewLoads(m.LoadConfig("https://example.test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		accept, vary, tag, want string
+		code                    int
+	}{
+		{"text/html", "Origin", "", "Origin, Accept", 503},
+		{"application/json", "Cookie", "", "Cookie, Accept", 503},
+		{"application/json", "Origin", `"v1"`, "Origin, Accept", 304},
+		{"text/html", "*", `"v1"`, "*", 304},
+		{"application/json", "Origin, ACCEPT", `"v1"`, "Origin, ACCEPT", 304},
+	} {
+		reply := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("ETag", `"v1"`)
+			if tc.tag == "" {
+				http.Error(w, "unavailable", 503)
+				return
+			}
+			io.WriteString(w, "ok")
+		})
+		es, err := NewEndpoints(m.EndpointConfig("https://example.test"), NewEndpoint(id, "GET", reply))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := m.HandleConfig()
+		cfg.Loads = ls
+		h := Middleware(func(ctx context.Context, e *Event, resolve Resolve) (*http.Response, error) {
+			if err := e.SetHeader("Vary", tc.vary); err != nil {
+				return nil, err
+			}
+			return resolve(ctx)
+		}).Intercept(cfg, ls.Intercept(es.Intercept(reply)))
+		rec := mwDo(h, "GET", id, http.Header{"Accept": {tc.accept}, "If-None-Match": {tc.tag}})
+		if got := strings.Join(rec.Header().Values("Vary"), ", "); got != tc.want || rec.Code != tc.code {
+			t.Errorf("%+v: got status %d Vary %q body %s", tc, rec.Code, got, rec.Body.String())
 		}
 	}
 }

@@ -23,8 +23,10 @@
       } catch {
         failed = true;
       }
-    }}>Preview</button
+    }}
   >
+    Preview
+  </button>
   {#if receipt}
     <p data-testid="preview-summary">{receipt.summary}</p>
     <p data-testid="preview-caller">{receipt.caller}</p>

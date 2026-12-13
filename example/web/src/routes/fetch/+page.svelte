@@ -24,5 +24,7 @@
 </ul>
 <a
   href={`/fetch?refresh=${Number(page.url.searchParams.get("refresh") ?? 0) + 1}`}
-  data-testid="fetch-navigate">Refresh through client navigation</a
+  data-testid="fetch-navigate"
 >
+  Refresh through client navigation
+</a>

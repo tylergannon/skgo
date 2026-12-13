@@ -22,14 +22,6 @@ import (
 // the client through `_` and never through `q`, because the client resolves
 // the promises it is already holding rather than seeding a cache.
 func (rs *Remotes) serveBatch(w http.ResponseWriter, r *http.Request, fn *Remote) {
-	if r.Method != http.MethodPost {
-		rs.writeErrorStatus(w, &HTTPError{
-			Status:  405,
-			Message: "`query.batch` functions must be invoked via POST request, not " + r.Method,
-		}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	var body struct {
 		Payloads []string `json:"payloads"`
 	}

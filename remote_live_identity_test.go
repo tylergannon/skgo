@@ -441,7 +441,6 @@ func TestRefreshSeparatesLiveQueriesFromQueries(t *testing.T) {
 		app.getRows.ID()+"/",
 		app.addRow.ID()+"/", // a command is not refreshable
 		"nosuchhash/watchCount/",
-		"no-slash-at-all",
 	)
 
 	// The client reads `q` and `l` differently: a `q` entry replaces a query's

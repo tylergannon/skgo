@@ -106,9 +106,9 @@
     banner
     <input data-testid="gate-banner" name="banner" bind:value={bannerText} />
   </label>
-  <button data-testid="gate-write" type="submit" disabled={busy}
-    >Write all three</button
-  >
+  <button data-testid="gate-write" type="submit" disabled={busy}>
+    Write all three
+  </button>
 </form>
 
 <p>
@@ -116,9 +116,9 @@
   values.
 </p>
 
-<button data-testid="gate-reload" onclick={reload} disabled={busy}
-  >Reload all three</button
->
+<button data-testid="gate-reload" onclick={reload} disabled={busy}>
+  Reload all three
+</button>
 
 <p><a href="/todos">Back to todos</a></p>
 

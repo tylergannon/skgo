@@ -184,12 +184,12 @@
           <span data-testid="message-body">{message.body}</span>
           {#if message.attachment}
             <span data-testid="message-attachment">{message.attachment}</span>
-            <span data-testid="message-attachment-bytes"
-              >{message.attachmentBytes}</span
-            >
-            <span data-testid="message-attachment-digest"
-              >{message.attachmentDigest}</span
-            >
+            <span data-testid="message-attachment-bytes">
+              {message.attachmentBytes}
+            </span>
+            <span data-testid="message-attachment-digest">
+              {message.attachmentDigest}
+            </span>
           {/if}
         </li>
       {/each}

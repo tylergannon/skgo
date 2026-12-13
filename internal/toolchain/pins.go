@@ -13,13 +13,13 @@
 package toolchain
 
 // Kit is the @sveltejs/kit version skgo mirrors and patches.
-const Kit = "3.2.0"
+const Kit = "3.5.2"
 
 // Svelte is the svelte version the example application and new applications use.
-const Svelte = "5.57.3"
+const Svelte = "5.61.0"
 
 // Go is the Go release the module declares and native development requires.
-const Go = "1.27.4"
+const Go = "1.27.5"
 
 // Node is the range of Node releases the frontend tool environment accepts:
 // the engines range the VitePlus release declares. It is narrower than Kit's
@@ -27,7 +27,11 @@ const Go = "1.27.4"
 const Node = "^22.18.0 || ^24.11.0 || >=26.0.0"
 
 // VitePlus is the minimum supported vp release and the example's frontend pin.
-const VitePlus = "1.6.0"
+const VitePlus = "1.10.0"
+
+// VitePlusCore is the managed Vite runtime package VitePlus 1.10.0 publishes.
+// It has an independent version from the VitePlus executable.
+const VitePlusCore = "8.4.2000"
 
 // PNPM is the package manager vp resolves for this release.
-const PNPM = "12.14.0"
+const PNPM = "12.29.0"

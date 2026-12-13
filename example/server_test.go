@@ -547,35 +547,17 @@ func TestADataErrorCarriesWhatTheAppsHandleErrorHookChose(t *testing.T) {
 	t.Fatalf("no error node in data response: %s", rec.Body.String())
 }
 
-// The static handler answers a page with an ETag and honours a conditional
-// request against it. A data URL is not that page, and the two live one
-// `Intercept` apart: if a data request ever reached the static handler it would
-// be matched against the document's validator and answered 304 with no body,
-// which kit's client reads as an empty response.
-//
-// The load below returns data the browser can be seen to have used, so a 304
-// or a document is not merely a different status but visibly the wrong bytes.
+// Conditional headers on a data request must not turn its JSON into a 304 or
+// an HTML document. The account page uses nonce CSP and has no document ETag;
+// a literal validator and wildcard still exercise the conditional request path.
 func TestAConditionalRequestForADataURLStillGetsKitsData(t *testing.T) {
 	h := newProdHandler(t)
-
-	// The document's own ETag, taken from the page this data URL belongs to.
-	// It is the validator a confused conditional request would be matched
-	// against, so it is the one worth sending.
 	session := businesslogic.Default.SignIn("ada")
-
-	page := httptest.NewRequest(http.MethodGet, "/account", nil)
-	page.AddCookie(&http.Cookie{Name: example.SessionCookie, Value: session})
-	pageRec := httptest.NewRecorder()
-	h.ServeHTTP(pageRec, page)
-	documentETag := pageRec.Header().Get("ETag")
-	if documentETag == "" {
-		t.Fatalf("GET /account served no ETag (status %d); this test would prove nothing", pageRec.Code)
-	}
 
 	for _, headers := range []map[string]string{
 		{},
 		{"If-None-Match": "*"},
-		{"If-None-Match": documentETag},
+		{"If-None-Match": `"literal-validator"`},
 		{"If-Modified-Since": "Wed, 21 Oct 2099 07:28:00 GMT"},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/account/__data.json?x-sveltekit-invalidated=111", nil)

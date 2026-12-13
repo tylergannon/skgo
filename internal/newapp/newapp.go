@@ -129,7 +129,7 @@ type project struct {
 	verifyKitQueue    func(web string) error
 }
 
-const storybookVersion = "10.6.2"
+const storybookVersion = "11.0.5"
 
 // escapeAddonOption produces an sv community add-on option value. sv uses "+"
 // between options, while JavaScript's decodeURIComponent does not translate

@@ -8,8 +8,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/tylergannon/skgo/internal/kithash"
 )
 
 // The /middleware pages are authenticated by the app's Go middleware
@@ -100,10 +98,10 @@ func TestMiddlewareTransformsOnlyTheMiddlewarePagesDocumentsAndNothingElse(t *te
 	if !strings.Contains(rec.Body.String(), marked) {
 		t.Errorf("the /middleware document was not transformed:\n%.400s", rec.Body.String())
 	}
-	// The document carries a fresh CSP nonce per render, so its ETag is not
-	// repeatable; what it must be is the hash of the transformed bytes sent.
-	if got, want := rec.Header().Get("ETag"), `"`+kithash.Kit(rec.Body.String())+`"`; got != want {
-		t.Errorf("ETag = %s, want the hash of the transformed document %s", got, want)
+	// Kit 3.4 does not attach an ETag to a document whose per-request CSP nonce
+	// reached its markup: it can never validate a later response.
+	if got := rec.Header().Get("ETag"); got != "" {
+		t.Errorf("ETag = %s, want none on a nonce-bearing document", got)
 	}
 
 	for _, target := range []string{"/", "/about"} {

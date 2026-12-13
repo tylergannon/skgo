@@ -121,14 +121,6 @@ func (v *Invalid) Error() string {
 func Form(fn any) Marker { _ = fn; return Marker{} }
 
 func (rs *Remotes) serveForm(w http.ResponseWriter, r *http.Request, fn *Remote) {
-	if r.Method != http.MethodPost {
-		rs.writeErrorStatus(w, &HTTPError{
-			Status:  405,
-			Message: "`form` functions must be invoked via POST request, not " + r.Method,
-		}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	// Kit refuses a non-form content type with 415 before it reads a byte,
 	// because the form content types are the ones a cross-origin <form> can
 	// send and so the ones its CSRF protection is written around.
@@ -163,7 +155,7 @@ func (rs *Remotes) serveForm(w http.ResponseWriter, r *http.Request, fn *Remote)
 
 	arg, meta, err := formdata.ParseWith(body, rs.cfg.Transport.revivers())
 	if err != nil {
-		rs.writeError(w, &HTTPError{Status: 400, Message: "Bad Request"})
+		rs.writeFrameworkError(w, r, http.StatusBadRequest)
 		return
 	}
 
@@ -302,9 +294,8 @@ func mediaType(header string) string {
 }
 
 // isFormContentType mirrors kit's check of the same name: the media types a
-// plain cross-origin <form> can send, plus kit's own binary envelope. These are
-// exactly the types kit's CSRF protection has to cover, which is why the set is
-// kit's and not a convenience.
+// plain cross-origin <form> can send, plus kit's own binary envelope. The
+// origin check also covers non-form requests such as hyperlink pings.
 func isFormContentType(media string) bool {
 	switch media {
 	case "application/x-www-form-urlencoded", "multipart/form-data", "text/plain", formdata.ContentType:

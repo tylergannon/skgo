@@ -17,7 +17,7 @@ import (
 
 type vpDependencies struct{ Core, Vitest string }
 
-// This exact peer exception is emitted by skgo's sv add-on for its qualified
+// This exact peer exception was emitted by older skgo add-ons for their qualified
 // Storybook/VitePlus pair. Other peer exceptions remain application-owned.
 const storybookVPPeer = "storybook@10.6.2>vite-plus"
 

@@ -346,8 +346,7 @@ func TestStaticHandlerServesARestParameterRoute(t *testing.T) {
 	}
 }
 
-// TestKitPatternLeavesEverythingElseAlone: the translation is one construct,
-// not a rewrite of kit's regular expressions.
+// Rest captures include newlines. Escaped literals must remain unchanged.
 func TestKitPatternLeavesEverythingElseAlone(t *testing.T) {
 	for src, want := range map[string]string{
 		`^\/$`:                     `^\/$`,
@@ -358,7 +357,11 @@ func TestKitPatternLeavesEverythingElseAlone(t *testing.T) {
 		// escaped bracket must not be mistaken for the rest construct.
 		`^\/a\[\^\]b\/?$`: `^\/a\[\^\]b\/?$`,
 	} {
-		if got := kitPattern(src); got != want {
+		route, err := compileKitRoute(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := route.pattern.String(); got != want {
 			t.Fatalf("kitPattern(%q) = %q, want %q", src, got, want)
 		}
 	}
@@ -394,6 +397,45 @@ func TestTheDocumentAnswersItsOwnETag(t *testing.T) {
 	}
 	if got := second.Header.Get("Content-Length"); got != "" {
 		t.Errorf("the 304 declared Content-Length %q", got)
+	}
+}
+
+func TestFiniteDocumentETagFollowsKit34Rules(t *testing.T) {
+	document := "<html><body>literal document</body></html>"
+	for _, tc := range []struct {
+		name    string
+		shared  *loadRequest
+		headers documentHeaders
+		want    string
+	}{
+		{"ordinary bytes", nil, documentHeaders{}, `"1mk7vk9"`},
+		{"application etag", &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Etag": {`"application"`}}}}, documentHeaders{}, `"application"`},
+		{"no store", &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Cache-Control": {"private, no-store"}}}}, documentHeaders{}, ""},
+		{"nonce in document", nil, documentHeaders{Nonce: "one-time", ScriptNeedsNonce: true}, ""},
+		{"template nonce without script policy", nil, documentHeaders{Nonce: "one-time"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			body := document
+			if tc.headers.Nonce != "" {
+				body = `<script nonce="one-time"></script>`
+			}
+			(&SSR{}).write(rec, httptest.NewRequest(http.MethodGet, "/", nil), tc.shared, body, http.StatusOK, tc.headers)
+			if got := rec.Header().Get("ETag"); got != tc.want {
+				t.Errorf("ETag = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestFiniteDocumentRevalidatesApplicationETag(t *testing.T) {
+	shared := &loadRequest{jar: &cookieJar{}, responseState: &responseState{headers: http.Header{"Etag": {`"app-v1"`}}}}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("If-None-Match", `"app-v1"`)
+	(&SSR{}).write(rec, req, shared, "<html>document</html>", http.StatusOK, documentHeaders{})
+	if rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
+		t.Fatalf("status %d, body %q; want 304 and no body", rec.Code, rec.Body.String())
 	}
 }
 

@@ -22,11 +22,14 @@
 package formdata
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
+	"strings"
 
 	"github.com/tylergannon/devalue/v5"
 )
@@ -39,6 +42,11 @@ const version = 0
 
 // headerBytes is the fixed-size prologue: version, header length, table length.
 const headerBytes = 1 + 4 + 2
+
+// maxGaps is Kit's limit for holes across every array in one form. It keeps a
+// short untrusted submission from constructing data whose later validation is
+// disproportionately expensive.
+const maxGaps = 1000
 
 // fileTag is devalue's built-in tag for a File. Kit's form reducer registers a
 // reviver under exactly this name, so the payload arrives tagged with it —
@@ -130,7 +138,11 @@ func ParseWith(body []byte, transport map[string]func(any) (any, error)) (data a
 		}
 		revivers[key] = decode
 	}
-	parsed, err := devalue.Parse(string(body[headerBytes:headerEnd]), revivers)
+	header := body[headerBytes:headerEnd]
+	if err := checkArrayGaps(header); err != nil {
+		return nil, Meta{}, err
+	}
+	parsed, err := devalue.Parse(string(header), revivers)
 	if err != nil {
 		return nil, Meta{}, badRequest("%v", err)
 	}
@@ -143,7 +155,11 @@ func ParseWith(body []byte, transport map[string]func(any) (any, error)) (data a
 	if !ok || len(pair) != 2 {
 		return nil, Meta{}, badRequest("header is not a [data, meta] pair")
 	}
-	return pair[0], readMeta(pair[1]), nil
+	meta, err = readMeta(pair[1])
+	if err != nil {
+		return nil, Meta{}, err
+	}
+	return pair[0], meta, nil
 }
 
 // parseOffsets reads the file offset table. An empty table means the
@@ -244,12 +260,12 @@ func (t *fileTable) check() error {
 }
 
 // readMeta pulls the refresh keys out of the header's second element. A
-// missing or malformed entry means no refreshes, which is what kit's client
-// sends when the form asked for none.
-func readMeta(v any) Meta {
+// missing entry means no refreshes. A present malformed entry is a malformed
+// request: Kit 3.4.1 rejects it rather than silently dropping requested work.
+func readMeta(v any) (Meta, error) {
 	obj, ok := v.(*devalue.Object)
 	if !ok {
-		return Meta{}
+		return Meta{}, nil
 	}
 	var meta Meta
 	if raw, ok := obj.Get("validate_only"); ok {
@@ -257,17 +273,75 @@ func readMeta(v any) Meta {
 	}
 	raw, ok := obj.Get("remote_refreshes")
 	if !ok {
-		return meta
+		return meta, nil
 	}
 	list, ok := raw.([]any)
 	if !ok {
-		return meta
+		return Meta{}, badRequest("invalid remote refreshes")
 	}
 	meta.RemoteRefreshes = make([]string, 0, len(list))
 	for _, item := range list {
-		if key, ok := item.(string); ok {
-			meta.RemoteRefreshes = append(meta.RemoteRefreshes, key)
+		key, ok := item.(string)
+		if !ok || !strings.Contains(key, "/") {
+			return Meta{}, badRequest("invalid remote refreshes")
+		}
+		meta.RemoteRefreshes = append(meta.RemoteRefreshes, key)
+	}
+	return meta, nil
+}
+
+// Kit charges the whole form, including metadata and values consumed by
+// transport decoders. The Go codec expands sparse arrays into dense slices
+// and has no array creation hook. Count holes in the flat devalue table first:
+// each array has one slot regardless of how often it is referenced.
+func checkArrayGaps(header []byte) error {
+	const hole, sparse = -2, -7 // devalue's HOLE and SPARSE markers
+	var slots []json.RawMessage
+	if err := json.Unmarshal(header, &slots); err != nil {
+		return badRequest("invalid form header")
+	}
+	gaps := 0
+	for _, slot := range slots {
+		if len(slot) == 0 || slot[0] != '[' {
+			continue
+		}
+		// Tagged objects (including transport values) start with a string.
+		// Their array arguments are separate entries in the table.
+		if rest := bytes.TrimSpace(slot[1:]); len(rest) > 0 && rest[0] == '"' {
+			continue
+		}
+		var refs []float64
+		if err := json.Unmarshal(slot, &refs); err != nil {
+			return badRequest("invalid array")
+		}
+		if len(refs) > 0 && refs[0] == sparse {
+			// [SPARSE, length, index, reference, ...]. A repeated index
+			// fills only one position, just like an assignment in JavaScript.
+			if len(refs) < 2 || len(refs)%2 != 0 || refs[1] < 0 || refs[1] > float64(maxArrayIndex+1) || refs[1] != math.Trunc(refs[1]) {
+				return badRequest("invalid sparse array")
+			}
+			filled := make(map[float64]struct{}, len(refs)/2)
+			for i := 2; i < len(refs); i += 2 {
+				index := refs[i]
+				if index < 0 || index >= refs[1] || index != math.Trunc(index) {
+					return badRequest("invalid sparse index")
+				}
+				filled[index] = struct{}{}
+			}
+			if refs[1]-float64(len(filled)) > float64(maxGaps-gaps) {
+				return badRequest("too many missing array indexes")
+			}
+			gaps += int(refs[1]) - len(filled)
+		} else {
+			for _, ref := range refs {
+				if ref == hole {
+					gaps++
+				}
+			}
+		}
+		if gaps > maxGaps {
+			return badRequest("too many missing array indexes")
 		}
 	}
-	return meta
+	return nil
 }

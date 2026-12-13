@@ -247,7 +247,7 @@ func TestCreateWithoutATerminalSettlesTheMinimalTypeScriptApplication(t *testing
 	if commands[1].Name != filepath.Join("node_modules", ".bin", "vp") || filepath.Base(commands[1].Dir) != "web" {
 		t.Fatalf("the skgo integration was not added through the project's VitePlus: %#v", commands[1])
 	}
-	if got := strings.Join(commands[2].Args, " "); commands[2].Name != filepath.Join("node_modules", ".bin", "vp") || !strings.HasPrefix(got, "dlx --package create-storybook@10.6.2 --package @storybook/sveltekit@10.6.2 create-storybook") {
+	if got := strings.Join(commands[2].Args, " "); commands[2].Name != filepath.Join("node_modules", ".bin", "vp") || !strings.HasPrefix(got, "dlx --package create-storybook@11.0.5 --package @storybook/sveltekit@11.0.5 create-storybook") {
 		t.Fatalf("Storybook did not use its upstream installer through the project's VitePlus: %s %s", commands[2].Name, got)
 	}
 	if joined := strings.Join(commands[2].Env, "\n"); strings.Contains(joined, "npm_config_force=") {
@@ -811,14 +811,14 @@ func TestNewAppPinsAnUpstreamKitUpdateBeforeQueueConfiguration(t *testing.T) {
 	for _, tc := range []struct {
 		version  string
 		commands int
-	}{{"3.1.0", 1}, {"3.2.0", 0}} {
+	}{{"3.1.0", 1}, {"3.5.2", 0}} {
 		if err := os.WriteFile(installed, []byte(`{"version":"`+tc.version+`"}`), 0644); err != nil {
 			t.Fatal(err)
 		}
 		calls := 0
 		err := installSupportedKit(web, func(c command) error {
 			calls++
-			if c.Dir != web || c.Name != filepath.Join("node_modules", ".bin", "vp") || !slices.Equal(c.Args, []string{"add", "--save-dev", "--save-exact", "@sveltejs/kit@3.2.0"}) {
+			if c.Dir != web || c.Name != filepath.Join("node_modules", ".bin", "vp") || !slices.Equal(c.Args, []string{"add", "--save-dev", "--save-exact", "@sveltejs/kit@3.5.2"}) {
 				t.Fatalf("wrong pin command: %#v", c)
 			}
 			return nil

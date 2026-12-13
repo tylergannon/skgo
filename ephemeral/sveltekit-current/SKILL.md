@@ -7,7 +7,7 @@ description: Map SvelteKit 3 behavior from skgo's pinned Kit source before chang
 
 Treat Kit as the specification. Before changing a mirrored feature, read its
 implementation in the installed `example/web/node_modules/@sveltejs/kit`
-package, verified as version `3.2.0` against the frozen lockfile. Each worktree
+package, verified as version `3.5.2` against the frozen lockfile. Each worktree
 installs its own pinned package; do not depend on another checkout's ignored
 reference directory. Use the official GitHub release for the target tag to
 identify migrations since the prior pin.
@@ -16,8 +16,8 @@ Kit 3 facts that overturn older SvelteKit assumptions:
 
 - Configuration is passed to `sveltekit(...)` in `vite.config.ts`; there is no
   app-owned `svelte.config.js` in this repository.
-- Kit requires Node 22.17+, Vite 8.0.12+, Svelte 5.57.1+, and TypeScript 6.
-  TypeScript 7 is not a compatible substitute for the `typescript` package.
+- Kit requires Node 22.17+, Vite 8.0.12+, Svelte 5.57.1+, and TypeScript 6 or 7.1+. The stable TypeScript 7.0.2 remains outside
+  that peer range.
 - `kit.paths.origin`, when set, is compiled into the build as the origin
   Kit's CSRF check treats as its own and the origin prerendering uses;
   `event.url` still comes from the request. Unset (the default), the CSRF check
@@ -88,3 +88,30 @@ malformed empty-offset binary remote forms answer 400; and route/params are
 present in hydration's `afterNavigate`. Its postbuild queue source is byte-for-byte
 unchanged from 3.1.1, so the existing bounded declared-Inputs correction remains
 applicable under 3.2.0's distinct exact patch identity.
+
+Verified 3.3.0 and 3.3.1 changes: Kit can surface Vite's DevTools dock in
+development; build environment variables are read after adapter Vite config
+hooks; CSS minification respects an explicit `build.cssMinify`; and remote
+function values awaited inside a server `load` stay out of the serialized page.
+
+Verified 3.2.1 changes: finite documents use UTF-8 ETags and skip hashing
+when a custom tag, a no-store policy or a nonce makes it redundant.
+
+Verified 3.4.0 changes: adapters may opt out of Kit's Node preview server with
+`vite.customPreview`; remote-call spans include the source file; all remote
+function kinds enforce their HTTP method; and the queue source is byte-for-byte
+the same stock source as 3.2.0, so the bounded declared-Inputs correction
+remains applicable under 3.4.0's distinct exact patch identity.
+
+Verified 3.4.1 changes: text/ping requests receive origin checks; negotiated
+GET/HEAD responses include Vary: Accept after application headers; malformed remote refresh lists are rejected rather than
+silently ignored; binary form parsing rejects excessive sparse-array gaps and
+non-canonical or non-array indexes; remote modules load outside the request
+store. The declared-Inputs queue source remains byte-identical to 3.4.0, so the
+same correction applies under 3.4.1's distinct exact patch identity.
+
+Kit 3.4.1 emits a negative lookahead for a required parameter followed by a
+literal separator and another parameter. Go translates it in compileKitRoute.
+Kit method errors at runtime carry status 405 inside a 200 response.
+
+Verified 3.5.x changes: Kit 3.5.0 supports TypeScript 7.1+ and tsrs; 3.5.1 fixes content types for dev `read` assets; 3.5.2 handles early streamed-data rejections during client hydration and navigation. Go must also attach the rejection handler in its inline defer property. The stock prerender queue hash is unchanged from 3.4.1.

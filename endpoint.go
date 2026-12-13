@@ -23,7 +23,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
 	"runtime/debug"
 	"sort"
 	"strconv"
@@ -208,7 +207,7 @@ type Endpoints struct {
 type endpointRoute struct {
 	trailingSlash string
 	id            string
-	pattern       *regexp.Regexp
+	pattern       *kitRoute
 	params        []ManifestParam
 	// hasPage is true when the route also has a `+page`, which is what makes
 	// "page or endpoint?" a question kit answers by content negotiation.
@@ -293,7 +292,7 @@ func (es *Endpoints) SetErrorTemplate(template string) {
 func endpointRouting(routes []ManifestRoute, byRoute map[string]map[string]http.HandlerFunc) ([]*endpointRoute, error) {
 	var out []*endpointRoute
 	for _, route := range routes {
-		re, err := regexp.Compile(kitPattern(route.Pattern))
+		re, err := compileKitRoute(route.Pattern)
 		if err != nil {
 			return nil, fmt.Errorf("skgo: route %s has an unusable pattern %q: %w", route.ID, route.Pattern, err)
 		}
@@ -481,15 +480,12 @@ func (es *Endpoints) serve(w http.ResponseWriter, r *http.Request, next http.Han
 		return
 	}
 
-	// Kit varies on Accept for GET and HEAD when a route has both a page and
-	// an endpoint, because that is the header it just negotiated over — and
-	// only then (`runtime/server/respond.js`). It sets it whichever of the two
-	// answers, so a cache never serves one to a client that asked for the
-	// other.
+	// The page or endpoint can replace Vary, including on errors. Add the
+	// negotiation key only once the application's own headers are final.
 	if route.hasPage && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		if !varies(w.Header().Values("Vary"), "accept") {
-			w.Header().Add("Vary", "Accept")
-		}
+		negotiated := &headerWriter{ResponseWriter: w, apply: varyAccept}
+		defer negotiated.commit() // handlers returning an implicit empty 200
+		w = negotiated
 	}
 
 	if !route.answers(r) {
@@ -556,7 +552,7 @@ func (es *Endpoints) run(w http.ResponseWriter, r *http.Request, route *endpoint
 	w = tw
 	// A fetch the handler makes may bring cookies back for the visitor, and
 	// Kit adds them to the response whoever built it.
-	w = &cookieWriter{ResponseWriter: w, jar: shared.jar}
+	w = &headerWriter{ResponseWriter: w, apply: shared.jar.writeTo}
 
 	defer func() {
 		value := recover()
@@ -696,8 +692,9 @@ func csrfFormForbidden(r *http.Request, origin string, trustedOrigins []string) 
 	default:
 		return false
 	}
-	contentType := r.Header.Get("Content-Type")
-	if contentType != "" && !isFormContentType(mediaType(contentType)) {
+	// Hyperlink auditing sends text/ping without a CORS preflight.
+	contentType := mediaType(r.Header.Get("Content-Type"))
+	if contentType != "" && contentType != "text/ping" && !isFormContentType(contentType) {
 		return false
 	}
 	requestOrigin := r.Header.Get("Origin")
@@ -788,6 +785,12 @@ func (r *endpointRoute) allowed() []string {
 		allowed = append(allowed, "HEAD")
 	}
 	return allowed
+}
+
+func varyAccept(h http.Header) {
+	if !varies(h.Values("Vary"), "accept") {
+		h.Add("Vary", "Accept")
+	}
 }
 
 // varies reports whether a Vary header field already covers name, or is `*`.

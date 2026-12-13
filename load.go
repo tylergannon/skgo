@@ -16,7 +16,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
 	"runtime/debug"
 	"sort"
 	"strings"
@@ -180,7 +179,7 @@ type Loads struct {
 type dataRoute struct {
 	trailingSlash string
 	id            string
-	pattern       *regexp.Regexp
+	pattern       *kitRoute
 	params        []ManifestParam
 	// branch is `[...layouts, leaf]`; an entry is nil when that node has no
 	// server load, which is what the client is told with a `null` node.
@@ -195,7 +194,8 @@ type dataRoute struct {
 	errors []int
 	// hasPage is false for a route that is an endpoint and nothing else. Kit
 	// answers `__data.json` on one of those with a bare 404.
-	hasPage bool
+	hasPage     bool
+	hasEndpoint bool
 }
 
 // NewLoads builds a registry. Every load the built frontend declares must be
@@ -266,11 +266,11 @@ func loadRouting(cfg LoadConfig, byModule map[string]*ServerLoad) ([]*ServerLoad
 	}
 	var routes []*dataRoute
 	for _, route := range cfg.Routes {
-		re, err := regexp.Compile(kitPattern(route.Pattern))
+		re, err := compileKitRoute(route.Pattern)
 		if err != nil {
 			return nil, nil, fmt.Errorf("skgo: route %s has an unusable pattern %q: %w", route.ID, route.Pattern, err)
 		}
-		dr := &dataRoute{trailingSlash: route.TrailingSlash, id: route.ID, pattern: re, params: route.Params, hasPage: route.Page != nil, errors: route.Page.ErrorPages()}
+		dr := &dataRoute{trailingSlash: route.TrailingSlash, id: route.ID, pattern: re, params: route.Params, hasPage: route.Page != nil, hasEndpoint: route.Endpoint != nil, errors: route.Page.ErrorPages()}
 		for _, index := range route.Page.Branch() {
 			dr.nodes = append(dr.nodes, index)
 			if index < 0 || index >= len(nodes) {

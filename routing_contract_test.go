@@ -21,6 +21,8 @@ func TestSharedRoutingContracts(t *testing.T) {
 		params                     []ManifestParam
 		langCalls                  int
 	}{
+		{"/posts/[lang]-[id]", `^\/posts\/([^/](?:(?!-)[^/])*?)-([^/]+?)\/?$`, "/posts/2026-dec-13", "lang:2026|id:dec-13|rest:absent", []ManifestParam{{Name: "lang"}, {Name: "id"}}, 0},
+		{"/[lang].[id]", `^\/([^/](?:(?!\.)[^/])*?)\.([^/]+?)\/?$`, "/file.tar.gz", "lang:file|id:tar.gz|rest:absent", []ManifestParam{{Name: "lang"}, {Name: "id"}}, 0},
 		{"/items/[id]", "^/items/([^/]+?)/?$", "/items/%2525", "lang:absent|id:%25|rest:absent", []ManifestParam{{Name: "id"}}, 0},
 		{"/items/[id]", "^/items/([^/]+?)/?$", "/items/a%2Fb", "lang:absent|id:a/b|rest:absent", []ManifestParam{{Name: "id"}}, 0},
 		{"/items/[id]", "^/items/([^/]+?)/?$", "/items/%E2%9C%93", "lang:absent|id:✓|rest:absent", []ManifestParam{{Name: "id"}}, 0},
