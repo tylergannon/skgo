@@ -30,7 +30,10 @@ func TestNativeShellPluginsCoexist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := provisionalCapabilityHostVersion(t, repo, root, "v0.41.1-native-qualification")
+	// The fixture proxy serves only this host. Keep it above the plugins'
+	// released minimum so Go selects the host when resolving native-client.
+	const hostVersion = "v0.47.0-native-qualification"
+	host := provisionalCapabilityHostVersion(t, repo, root, hostVersion)
 	if err := os.MkdirAll(filepath.Join(root, "manual"), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +48,7 @@ func TestNativeShellPluginsCoexist(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("go.mod", "module example.test/native-consumer\n\ngo 1.27.5\nrequire github.com/tylergannon/skgo v0.41.1-native-qualification\n")
+	write("go.mod", "module example.test/native-consumer\n\ngo 1.27.5\nrequire github.com/tylergannon/skgo "+hostVersion+"\n")
 	write("skgo.json", `{"version":1,"name":"BothShells"}`)
 	write("internal/app/locals.go", "package app\ntype Locals struct{}\n")
 	if err := os.MkdirAll(filepath.Join(project, "web/src"), 0755); err != nil {
@@ -88,7 +91,7 @@ var _ = skgo.Command(writeValue)
 	generate = append(generate, "--plugins")
 	var artifacts []string
 	for _, id := range []string{"native-shell", "windows-shell"} {
-		artifact := filepath.Join(root, fmt.Sprintf("%s-v0.1.0-skgo-v0.41.1-native-qualification-%s-%s.so", id, runtime.GOOS, runtime.GOARCH))
+		artifact := filepath.Join(root, fmt.Sprintf("%s-v0.1.0-skgo-%s-%s-%s.so", id, hostVersion, runtime.GOOS, runtime.GOARCH))
 		var log bytes.Buffer
 		if err := pluginbuild.Build(t.Context(), pluginbuild.Options{Host: host, Source: filepath.Join(repo, "plugins", id), Output: artifact, PluginVersion: "v0.1.0", VersionSymbol: "main.SkgoVersion", Log: &log}); err != nil {
 			t.Fatalf("build %s: %v\n%s", id, err, &log)
