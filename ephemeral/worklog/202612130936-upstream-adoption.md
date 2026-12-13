@@ -6,3 +6,4 @@ friction: The native coexistence fixture proxy only serves its provisional host.
 correction: The browser upgrade alone cannot fix inline hydration code assembled by Go. Exercise a rejection before a consumer attaches. Kit also emits lookahead for multi-parameter segments, so a manifest must pass through the shared route compiler before any handler can start.
 correction: Runtime method mismatches carry status 405 in the JSON envelope over HTTP 200. Count devalue array holes from the wire table before transport revivers can hide an array, and before sparse expansion.
 friction: A frozen sv peer stayed on 1.1.1 despite the CLI resolving 1.10.0 for scaffolding. Use vp update sv --no-save to refresh the lock within the supported peer range.
+correction: A remote method refusal is a remote_error in the Zig SDK. Its real client decoded the envelope correctly. Update the SDK contract alongside the Go handler fixture.

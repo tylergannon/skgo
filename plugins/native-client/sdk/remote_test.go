@@ -117,7 +117,7 @@ func TestZigRemoteCalls(t *testing.T) {
 		{query.ID(), "[null]", "remote_error (400): No argument expected"},
 		{"unknown/call", "-1", "remote_error (404)"},
 		{redirect.ID(), "-1", "redirect (200): /sign-in"},
-		{command.ID(), "-1", "http_error (405)"},
+		{command.ID(), "-1", "remote_error (405): Method Not Allowed"},
 	} {
 		got, err := call(step.id, "query", step.argument)
 		if err == nil || !strings.Contains(got, step.want) {
