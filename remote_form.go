@@ -302,9 +302,8 @@ func mediaType(header string) string {
 }
 
 // isFormContentType mirrors kit's check of the same name: the media types a
-// plain cross-origin <form> can send, plus kit's own binary envelope. These are
-// exactly the types kit's CSRF protection has to cover, which is why the set is
-// kit's and not a convenience.
+// plain cross-origin <form> can send, plus kit's own binary envelope. The
+// origin check also covers non-form requests such as hyperlink pings.
 func isFormContentType(media string) bool {
 	switch media {
 	case "application/x-www-form-urlencoded", "multipart/form-data", "text/plain", formdata.ContentType:

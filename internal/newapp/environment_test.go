@@ -14,32 +14,32 @@ import (
 
 func TestCreationUsesQualifiedVPEnvironment(t *testing.T) {
 	for _, tc := range []struct{ vp, pnpm, wantError string }{
-		{"vp v0.3.3", "12.14.0", "requires VitePlus 1.6.0 or newer"},
-		{"vp v1.4.0", "12.14.0", "requires VitePlus 1.6.0 or newer"},
-		{"vp v1.5.99", "12.14.0", "requires VitePlus 1.6.0 or newer"},
-		{"vp v1.6.0-beta.1", "12.14.0", "requires VitePlus 1.6.0 or newer"},
-		{"vp v1.6.0", "12.10.1", "vp environment requires pnpm 12.14.0"},
-		{"vp v1.10.0", "12.10.1", "vp environment requires pnpm 12.14.0"},
-		{"vp v1.6.0", "12.14.0", ""},
-		{"vp v1.6.0+build.42", "12.14.0", ""},
-		{"vp v1.6.1", "12.14.0", ""},
-		{"vp v1.7.0", "12.14.0", ""},
-		{"vp v1.10.0", "12.14.0", ""},
-		{"vp v2.0.0", "12.14.0", ""},
-		{"vp v1.7.0-beta.1", "12.14.0", ""},
-		{"", "12.14.0", "reported malformed output"},
-		{"vp", "12.14.0", "reported malformed output"},
-		{"vite-plus v1.6.0", "12.14.0", "reported malformed output"},
-		{"vp 1.6.0", "12.14.0", "reported malformed output"},
-		{"vp v1", "12.14.0", "reported malformed output"},
-		{"vp v1.6", "12.14.0", "reported malformed output"},
-		{"vp v1.06.0", "12.14.0", "reported malformed output"},
-		{"vp v1.6.0.1", "12.14.0", "reported malformed output"},
-		{"vp v1.6.0-beta.01", "12.14.0", "reported malformed output"},
-		{"vp v1.6.0+", "12.14.0", "reported malformed output"},
-		{"vp vlatest", "12.14.0", "reported malformed output"},
-		{"vp v1.6.0 unexpected", "12.14.0", "reported malformed output"},
-		{"vp\nv1.6.0", "12.14.0", "reported malformed output"},
+		{"vp v0.3.3", "12.29.0", "requires VitePlus 1.10.0 or newer"},
+		{"vp v1.4.0", "12.29.0", "requires VitePlus 1.10.0 or newer"},
+		{"vp v1.6.0", "12.29.0", "requires VitePlus 1.10.0 or newer"},
+		{"vp v1.7.99", "12.29.0", "requires VitePlus 1.10.0 or newer"},
+		{"vp v1.10.0-beta.1", "12.29.0", "requires VitePlus 1.10.0 or newer"},
+		{"vp v1.10.0", "12.14.0", "vp environment requires pnpm 12.29.0"},
+		{"vp v1.10.0", "12.10.1", "vp environment requires pnpm 12.29.0"},
+		{"vp v1.10.0", "12.29.0", ""},
+		{"vp v1.10.0+build.42", "12.29.0", ""},
+		{"vp v1.11.0-beta.1", "12.29.0", ""},
+		{"vp v1.9.9", "12.29.0", "requires VitePlus 1.10.0 or newer"},
+		{"vp v2.0.0", "12.29.0", ""},
+		{"vp v1.10.1", "12.29.0", ""},
+		{"", "12.29.0", "reported malformed output"},
+		{"vp", "12.29.0", "reported malformed output"},
+		{"vite-plus v1.6.0", "12.29.0", "reported malformed output"},
+		{"vp 1.6.0", "12.29.0", "reported malformed output"},
+		{"vp v1", "12.29.0", "reported malformed output"},
+		{"vp v1.6", "12.29.0", "reported malformed output"},
+		{"vp v1.06.0", "12.29.0", "reported malformed output"},
+		{"vp v1.6.0.1", "12.29.0", "reported malformed output"},
+		{"vp v1.6.0-beta.01", "12.29.0", "reported malformed output"},
+		{"vp v1.6.0+", "12.29.0", "reported malformed output"},
+		{"vp vlatest", "12.29.0", "reported malformed output"},
+		{"vp v1.6.0 unexpected", "12.29.0", "reported malformed output"},
+		{"vp\nv1.6.0", "12.29.0", "reported malformed output"},
 	} {
 		t.Run(tc.vp+"-"+tc.pnpm, func(t *testing.T) {
 			root := t.TempDir()
@@ -59,9 +59,9 @@ if [ "$1" = create ]; then
  printf 'created with %s' "$(pnpm --version)"
  exit "${FIXTURE_CREATE_EXIT:-0}"
 fi
-[ "$1 $2 $3 $4" = 'env exec --package-manager pnpm@12.14.0' ] || exit 41
-[ "$VP_PACKAGE_MANAGER" = pnpm@12.14.0 ] || exit 42
-[ "$VP_PNPM_VERSION" = 12.14.0 ] || exit 43
+[ "$1 $2 $3 $4" = 'env exec --package-manager pnpm@12.29.0' ] || exit 41
+[ "$VP_PACKAGE_MANAGER" = pnpm@12.29.0 ] || exit 42
+[ "$VP_PNPM_VERSION" = 12.29.0 ] || exit 43
 shift 4
 export PATH="$FIXTURE_BIN:$PATH"
 if [ "$1 $2" = 'which pnpm' ]; then
@@ -104,7 +104,7 @@ exec "$@"
 			t.Setenv("FIXTURE_CREATE_EXIT", "0")
 			t.Setenv("FIXTURE_BOOTSTRAP_RECEIPT", "")
 			if tc.wantError == "" {
-				if createErr == nil || !strings.Contains(createErr.Error(), "VitePlus project creation failed") || creation.String() != "created with 12.14.0" {
+				if createErr == nil || !strings.Contains(createErr.Error(), "VitePlus project creation failed") || creation.String() != "created with 12.29.0" {
 					t.Fatalf("ordinary creation did not reach the qualified creator: %v, %q", createErr, &creation)
 				}
 				assertBootstrapSelection(t, receipt)
@@ -139,14 +139,14 @@ exec "$@"
 			if err := run(command{Dir: root, Name: "vp", Args: []string{"create"}, Env: env}); err != nil {
 				t.Fatal(err)
 			}
-			if got := out.String(); got != "created with 12.14.0" {
+			if got := out.String(); got != "created with 12.29.0" {
 				t.Fatalf("creation = %q", got)
 			}
 			out.Reset()
 			if err := run(command{Dir: root, Name: "pnpm", Args: []string{"--version"}, Env: env}); err != nil {
 				t.Fatal(err)
 			}
-			if got := strings.TrimSpace(out.String()); got != "12.14.0" {
+			if got := strings.TrimSpace(out.String()); got != "12.29.0" {
 				t.Fatalf("child companion = %q", got)
 			}
 			if strings.Join(env, "\n") != before || os.Getenv("VP_PNPM_VERSION") != "99.0.0" {
@@ -188,7 +188,7 @@ func assertBootstrapSelection(t *testing.T, path string) {
 		Private        bool   `json:"private"`
 		PackageManager string `json:"packageManager"`
 	}
-	if err := json.Unmarshal(data, &pkg); err != nil || !pkg.Private || pkg.PackageManager != "pnpm@12.14.0" {
+	if err := json.Unmarshal(data, &pkg); err != nil || !pkg.Private || pkg.PackageManager != "pnpm@12.29.0" {
 		t.Fatalf("upstream creation bootstrap selection = %s, %v", data, err)
 	}
 }

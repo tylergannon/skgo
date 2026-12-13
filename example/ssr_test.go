@@ -200,12 +200,10 @@ func TestTwoPagesRenderingAtOnceAreEachTheirOwn(t *testing.T) {
 // a map iterated in a different order, or any other latent nondeterminism,
 // would still show up as a difference here. The nonce itself is required to
 // differ every render — kit draws it fresh per request (`csp.js`), and
-// reusing one would defeat CSP nonce's entire purpose — and kit's own ETag is
-// computed from the fully substituted HTML, nonce included
-// (`render.js:636`, `headers.set('etag', hash(transformed))`, after the
-// nonce lands in the markup), so a page under CSP nonce mode is *supposed* to
-// get a fresh ETag every render, and a conditional request against a stale
-// one is supposed to come back with a fresh 200, not a false 304.
+// reusing one would defeat CSP nonce's entire purpose. Kit 3.4 deliberately
+// omits an ETag when that nonce reaches the markup (`render.js`'s
+// `needs_nonce && transformed.includes(csp.nonce)` guard), since a later
+// response can never validate against it.
 //
 // The page is one whose data does not change between requests. `/account` is
 // not: its layout hands out a fresh serial per load, on purpose, and two
@@ -229,15 +227,12 @@ func TestARenderedPageDoesNotRepeatItself(t *testing.T) {
 	if firstNonce == secondNonce {
 		t.Error("two renders under CSP nonce mode reused the same nonce")
 	}
-	if firstETag == "" {
-		t.Fatal("a rendered page carried no ETag")
-	}
-	if firstETag == secondETag {
-		t.Error("two renders with different nonces produced the same ETag")
+	if firstETag != "" || secondETag != "" {
+		t.Errorf("nonce-mode pages carried ETags %q and %q", firstETag, secondETag)
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/items/42", nil)
-	req.Header.Set("If-None-Match", firstETag)
+	req.Header.Set("If-None-Match", `"a-prior-nonce-page-etag"`)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {

@@ -74,9 +74,9 @@
       bind:value={refreshId}
     />
   </label>
-  <button data-testid="retitle-save" type="submit" disabled={busy}
-    >Retitle</button
-  >
+  <button data-testid="retitle-save" type="submit" disabled={busy}>
+    Retitle
+  </button>
 </form>
 
 <p><a href="/todos">Back to todos</a></p>

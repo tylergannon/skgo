@@ -16,11 +16,11 @@
   <p data-testid="cross-source-query">
     Source {page.url.searchParams.get("source") ?? "none"}
   </p>
-  <noscript
-    ><p data-testid="cross-noscript">
+  <noscript>
+    <p data-testid="cross-noscript">
       JavaScript is disabled. The destination is rendered by Go.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   <div class="columns">
     <section aria-label="Destination action result">
       <h2>Destination result</h2>
@@ -41,12 +41,9 @@
           <h3>Correct the rejected edit</h3>
           <label>Name <input name="name" value={rejected.name} /></label>
           <label>Email <input name="email" value={rejected.email} /></label>
-          <label
-            >Biography <input
-              name="biography"
-              value={rejected.biography}
-            /></label
-          >
+          <label>
+            Biography <input name="biography" value={rejected.biography} />
+          </label>
           <button type="submit">Try the edit again</button>
         </form>
       {/if}
@@ -62,8 +59,10 @@
   <button
     data-testid="client-interaction"
     type="button"
-    onclick={() => (clientInteraction = true)}>Check client interaction</button
+    onclick={() => (clientInteraction = true)}
   >
+    Check client interaction
+  </button>
   {#if clientInteraction}<p data-testid="client-interaction-done">
       Client interaction complete
     </p>{/if}

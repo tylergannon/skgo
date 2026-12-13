@@ -167,10 +167,14 @@ func TestLiveSendsKeepAlive(t *testing.T) {
 
 func TestLiveCancellationTearsDownOnceAndDropsLateValues(t *testing.T) {
 	var cleanups atomic.Int32
+	cleanupDone := make(chan struct{})
 	lateYield := make(chan error, 1)
 
 	fn := NewLiveQueryNoArg(testModule, "watchCount", func(ctx context.Context, yield func(string) error) error {
-		defer cleanups.Add(1)
+		defer func() {
+			cleanups.Add(1)
+			close(cleanupDone)
+		}()
 		if err := yield("initial"); err != nil {
 			return err
 		}
@@ -200,6 +204,11 @@ func TestLiveCancellationTearsDownOnceAndDropsLateValues(t *testing.T) {
 	case <-handlerDone:
 	case <-time.After(2 * time.Second):
 		t.Fatal("the handler did not return after cancellation")
+	}
+	select {
+	case <-cleanupDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the producer did not finish cleanup after cancellation")
 	}
 
 	if got := cleanups.Load(); got != 1 {

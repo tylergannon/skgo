@@ -10,18 +10,19 @@
 <p data-testid="rerun-filter">{data.filter}</p>
 <p data-testid="rerun-serial">{data.serial}</p>
 <p data-testid="rerun-local-count">{localCount}</p>
-<button data-testid="rerun-local-increment" onclick={() => localCount++}
-  >Increment local count</button
->
-<button data-testid="rerun-refresh-all" onclick={() => refreshAll()}
-  >Refresh all loads</button
->
+<button data-testid="rerun-local-increment" onclick={() => localCount++}>
+  Increment local count
+</button>
+<button data-testid="rerun-refresh-all" onclick={() => refreshAll()}>
+  Refresh all loads
+</button>
 <button
   data-testid="rerun-invalidate-predicate"
   onclick={() =>
     invalidate((url) => url.protocol === "app:" && url.pathname === "reruns")}
-  >Invalidate matching dependency</button
 >
+  Invalidate matching dependency
+</button>
 <nav>
   <a href="/account/reruns/two?x=1">Slug two</a>
   <a href="/account/reruns/two?x=2">Tracked x</a>

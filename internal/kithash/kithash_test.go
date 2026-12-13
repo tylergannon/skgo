@@ -62,3 +62,17 @@ func TestKitIsOrderSensitive(t *testing.T) {
 		t.Error("hash is not order sensitive")
 	}
 }
+
+func TestBytesGoldens(t *testing.T) {
+	// Observed from Kit 3.4's page/hash_bytes.js over TextEncoder bytes.
+	for _, c := range []struct{ input, want string }{
+		{"", "0"},
+		{"abc", "1dwmk8q"},
+		{"hello", "a5205j"},
+		{"a\U0001D11Eb", "9nstim"},
+	} {
+		if got := Bytes([]byte(c.input)); got != c.want {
+			t.Errorf("Bytes(%q) = %q, want %q", c.input, got, c.want)
+		}
+	}
+}

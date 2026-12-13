@@ -42,6 +42,38 @@ For every reviewed or adopted Kit release:
 
 This is a manual maintenance procedure; it creates no scheduled task.
 
+## 3.5.2 — reviewed 2026-12-13
+
+Local candidate from 3.2.0. The [registry](https://registry.npmjs.org/@sveltejs%2fkit)
+published [3.5.2](https://github.com/sveltejs/kit/releases/tag/%40sveltejs%2Fkit%403.5.2)
+on December 8 at 15:13 UTC. Compared the 3.2.0 tarball with installed 3.5.2
+and the [intervening releases](https://github.com/sveltejs/kit/releases).
+
+- 3.2.1 hashes finite HTML bytes with MurmurHash3. Go preserves application tags
+  and skips generation for no-store or nonce-bearing pages. Both generated
+  binaries returned the tag computed independently by Kit over their HTTP body
+  and 304 on revalidation. The example's nonce-bearing home page had no tag.
+- 3.3.x changes to DevTools, build configuration and browser fetch handling
+  come through Kit. Go loads use Go calls and have no Kit remote result cache
+  to serialize. Kit owns the crawler, preloads, manifest generation and sync.
+- 3.4.0 adds the remote file span attribute and method enforcement. The adapter
+  opts out of Node preview. The scaffold's preview script runs the Go app.
+- 3.4.1 applies origin checks to hyperlink pings and preserves Accept in Vary
+  after application headers on negotiated responses. Go handler tests cover
+  both. Remote requests reject malformed refresh metadata and form conversion
+  bounds missing indexes across the finished submission, including binary forms.
+  Go uses RE2 for route matching and a producer per live request. It does not
+  share Kit's JavaScript iterator or nested query cache.
+- 3.5.x brings streamed rejection handling to Kit's client and MIME detection
+  to its dev server. Production and dev client handoff passed. These checks
+  do not isolate every early rejection timing. Kit accepts TypeScript 6 or
+  7.1+, so 6.0.3 remains the compatible stable version while latest is 7.0.2.
+
+The unchanged stock queue still needs the declared-Inputs correction under its
+exact 3.5.2 identity. Svelte 5.61.0, VitePlus 1.10.0 (core 8.4.2000),
+pnpm 12.29.0 and Storybook 11.0.5 were exercised in TypeScript and JSDoc
+scaffolds. Storybook 11 needs no VitePlus peer exception.
+
 ## 3.1.1 — reviewed 2026-11-02
 
 skgo adopts stable Kit 3.1.1 from 3.1.0. Verified against the official npm

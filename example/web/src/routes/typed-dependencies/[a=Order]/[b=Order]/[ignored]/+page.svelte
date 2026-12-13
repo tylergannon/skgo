@@ -8,9 +8,9 @@
   Load serial: <span data-testid="typed-dependency-serial">{data.serial}</span>
 </p>
 <p>
-  Untracked value: <span data-testid="typed-dependency-ignored"
-    >{data.ignored}</span
-  >
+  Untracked value: <span data-testid="typed-dependency-ignored">
+    {data.ignored}
+  </span>
 </p>
 <nav>
   <a href="/typed-dependencies/0/7/first">Unread B</a>

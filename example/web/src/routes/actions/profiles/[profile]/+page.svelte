@@ -17,11 +17,11 @@
     <a href="/actions/profiles/grace">Edit Grace</a>
   </nav>
   <p data-testid="selected-profile">Editing {data.selected}</p>
-  <noscript
-    ><p data-testid="profiles-noscript">
+  <noscript>
+    <p data-testid="profiles-noscript">
       JavaScript is disabled. Native actions still work.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   {#if form && "receipt" in form}<p data-testid="profile-receipt">
       {form.receipt}
     </p>{/if}
@@ -49,26 +49,26 @@
       use:onlyEnhance={mode}
     >
       <h2>{mode === "native" ? "Native edit" : "Enhanced edit"}</h2>
-      <label
-        >Name <input
+      <label>
+        Name <input
           name="name"
           value={data.selected === "ada" ? data.ada.name : data.grace.name}
-        /></label
-      >
-      <label
-        >Email <input
+        />
+      </label>
+      <label>
+        Email <input
           name="email"
           value={data.selected === "ada" ? data.ada.email : data.grace.email}
-        /></label
-      >
-      <label
-        >Biography <input
+        />
+      </label>
+      <label>
+        Biography <input
           name="biography"
           value={data.selected === "ada"
             ? data.ada.biography
             : data.grace.biography}
-        /></label
-      >
+        />
+      </label>
       <button type="submit">Save selected profile</button>
     </form>
   {/each}

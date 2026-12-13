@@ -8,8 +8,8 @@
 # Does nothing when the pinned release is already on PATH. Otherwise installs
 # DIR/lightpanda and, inside a GitHub Actions job, adds DIR to PATH.
 set -eu
-version=1.0.1
-sha256=551747e35c51ba107b5d5277eca4b48e077b2a3b40f09a047bf6670448bc35fd
+version=1.0.8
+sha256=7352e539aa1e2f86355a1e29f07c93f39567302f183f0bc2ec36ffc6f1792eaa
 dir=${1:?usage: install-lightpanda.sh DIR}
 
 if [ "$(lightpanda version 2>/dev/null)" = "$version" ]; then

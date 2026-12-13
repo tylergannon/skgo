@@ -15,11 +15,11 @@
   <p data-testid="mw-route">{data.route}</p>
   <p data-testid="mw-cookie">{data.cookie}</p>
   <p><a data-testid="mw-alpha" href="/middleware/alpha">Alpha</a></p>
-  <noscript
-    ><p data-testid="mw-noscript">
+  <noscript>
+    <p data-testid="mw-noscript">
       JavaScript is disabled. The form still works.
-    </p></noscript
-  >
+    </p>
+  </noscript>
   {#if form && "receipt" in form}
     <h2 data-testid="mw-receipt">{form.receipt}</h2>
   {/if}

@@ -12,15 +12,17 @@
       {page.error.supportId}
     </p>{/if}
   <p>
-    <a data-testid="action-error-return" href="/actions"
-      >Return to the profile editor</a
-    >
+    <a data-testid="action-error-return" href="/actions">
+      Return to the profile editor
+    </a>
   </p>
   <button
     data-testid="client-interaction"
     type="button"
-    onclick={() => (clientInteraction = true)}>Check client interaction</button
+    onclick={() => (clientInteraction = true)}
   >
+    Check client interaction
+  </button>
   {#if clientInteraction}<p data-testid="client-interaction-done">
       Client interaction complete
     </p>{/if}

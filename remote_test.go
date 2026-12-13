@@ -282,7 +282,6 @@ func TestCommandRefreshes(t *testing.T) {
 			refreshKey,
 			"nosuchhash/getTodos/", // unknown id: skipped in silence
 			addTodo.ID() + "/",     // a command is not refreshable: skipped
-			"nothing-that-parses",  // no slash at all: skipped
 		},
 	})
 
@@ -315,6 +314,44 @@ func TestCommandRefreshes(t *testing.T) {
 	list, _ := field(t, node(t, data, refreshKey), "v").([]any)
 	if len(list) != 1 || list[0] != "buy milk" {
 		t.Errorf("refreshed value = %#v", list)
+	}
+}
+
+func TestCommandRejectsMalformedRefreshes(t *testing.T) {
+	command := NewCommandNoArg(testModule, "act", func(context.Context) (string, error) { return "ok", nil })
+	rs := testRemotes(t, RemoteConfig{}, command)
+	req := httptest.NewRequest(http.MethodPost, rs.Prefix()+command.ID(), strings.NewReader(`{"payload":"","refreshes":["not-a-remote-key"]}`))
+	req.Header.Set("X-Sveltekit-Pathname", "/")
+	req.Header.Set("X-Sveltekit-Search", "")
+	rec := httptest.NewRecorder()
+	rs.ServeHTTP(rec, req)
+	kind, _, httpErr := envelope(t, rec.Body.Bytes())
+	if kind != "error" {
+		t.Fatalf("type = %q, want error", kind)
+	}
+	if got := httpErr["status"]; got != float64(http.StatusBadRequest) {
+		t.Fatalf("error status = %#v, want 400", got)
+	}
+}
+
+func TestCommandRejectsNullRefreshes(t *testing.T) {
+	called := false
+	command := NewCommandNoArg(testModule, "act", func(context.Context) (string, error) {
+		called = true
+		return "ok", nil
+	})
+	rs := testRemotes(t, RemoteConfig{}, command)
+	req := httptest.NewRequest(http.MethodPost, rs.Prefix()+command.ID(), strings.NewReader(`{"payload":"","refreshes":null}`))
+	req.Header.Set("X-Sveltekit-Pathname", "/")
+	req.Header.Set("X-Sveltekit-Search", "")
+	rec := httptest.NewRecorder()
+	rs.ServeHTTP(rec, req)
+	kind, _, httpErr := envelope(t, rec.Body.Bytes())
+	if kind != "error" || httpErr["status"] != float64(http.StatusBadRequest) {
+		t.Fatalf("null refreshes response kind = %q, error = %#v; want Bad Request", kind, httpErr)
+	}
+	if called {
+		t.Fatal("command handler was invoked for null refreshes")
 	}
 }
 

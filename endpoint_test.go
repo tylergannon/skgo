@@ -386,6 +386,28 @@ func TestQueryAndTheFallbackReachTheGoHandlers(t *testing.T) {
 	}
 }
 
+func TestNegotiatedVaryAfterApplicationHeaders(t *testing.T) {
+	for _, tc := range []struct{ method, accept, vary, want string }{
+		{"GET", "text/html", "Origin", "Origin, Accept"},
+		{"HEAD", "application/json", "Cookie", "Cookie, Accept"},
+		{"GET", "application/json", "Origin, ACCEPT", "Origin, ACCEPT"},
+		{"GET", "text/html", "*", "*"},
+	} {
+		reply := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Vary", tc.vary)
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		})
+		es, err := NewEndpoints(endpointFixture(nil, nil, []string{"GET"}), NewEndpoint("/dual", "GET", reply))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp := request(t, es.Intercept(reply), tc.method, "/dual", http.Header{"Accept": {tc.accept}})
+		if got := strings.Join(resp.Header.Values("Vary"), ", "); got != tc.want || resp.StatusCode != 503 {
+			t.Errorf("%s %s: status %d Vary %q, want 503 and %q", tc.method, tc.accept, resp.StatusCode, got, tc.want)
+		}
+	}
+}
+
 // A route with both a `+page` and a `+server` is decided by the Accept header,
 // with kit's own preference: `*/*` — a curl, a fetch with no Accept — takes the
 // endpoint, and a browser navigation takes the page.
@@ -522,6 +544,8 @@ func TestACrossSiteFormPostIsRefused(t *testing.T) {
 	}{
 		{"no origin, form body", "", "application/x-www-form-urlencoded", http.StatusForbidden},
 		{"other origin, form body", "https://evil.test", "multipart/form-data", http.StatusForbidden},
+		{"other origin, ping", "https://evil.test", "text/ping", http.StatusForbidden},
+		{"same origin, ping", "https://example.test", "text/ping", http.StatusOK},
 		{"other origin, no content type", "https://evil.test", "", http.StatusForbidden},
 		{"own origin, form body", "https://example.test", "application/x-www-form-urlencoded", http.StatusOK},
 		// JSON is not a content type a cross-origin <form> can send, so kit

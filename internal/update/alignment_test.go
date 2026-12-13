@@ -16,7 +16,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const qualifiedVPGraph = `{"schemaVersion":1,"source":{"scope":"global","vitePlusVersion":"1.6.0"},"nodes":[{"name":"vite","version":"8.3.7"},{"name":"@voidzero-dev/vite-plus-core","version":"1.6.0"},{"name":"vitest","version":"5.1.0"}]}`
+const qualifiedVPGraph = `{"schemaVersion":1,"source":{"scope":"global","vitePlusVersion":"1.10.0"},"nodes":[{"name":"vite","version":"8.4.2"},{"name":"@voidzero-dev/vite-plus-core","version":"8.4.2000"},{"name":"vitest","version":"5.1.2"}]}`
 
 func TestAlignmentKeepsAuthoredManifestOperatorsReadable(t *testing.T) {
 	root := t.TempDir()
@@ -53,16 +53,16 @@ func TestAlignmentKeepsAuthoredManifestOperatorsReadable(t *testing.T) {
 
 func TestQualifiedVPDependencyVersions(t *testing.T) {
 	got, err := parseVPToolchain([]byte(qualifiedVPGraph))
-	if err != nil || got != (vpDependencies{Core: "1.6.0", Vitest: "5.1.0"}) {
+	if err != nil || got != (vpDependencies{Core: "8.4.2000", Vitest: "5.1.2"}) {
 		t.Fatalf("qualified dependencies = %+v, %v", got, err)
 	}
 	for _, tc := range []struct{ name, old, replacement string }{
-		{"wrong CLI", `"vitePlusVersion":"1.6.0"`, `"vitePlusVersion":"1.0.1"`},
+		{"wrong CLI", `"vitePlusVersion":"1.10.0"`, `"vitePlusVersion":"1.0.1"`},
 		{"local CLI", `"scope":"global"`, `"scope":"local"`},
 		{"unknown schema", `"schemaVersion":1`, `"schemaVersion":2`},
 		{"missing core", `"@voidzero-dev/vite-plus-core"`, `"not-core"`},
 		{"missing Vitest", `"name":"vitest"`, `"name":"not-vitest"`},
-		{"invalid pin", `"version":"5.1.0"`, `"version":"latest"`},
+		{"invalid pin", `"version":"5.1.2"`, `"version":"latest"`},
 		{"duplicate pin", `"name":"vite"`, `"name":"vitest"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -139,7 +139,7 @@ func TestAlignmentPreservesAuthoredFilesAndUnrelatedSelections(t *testing.T) {
 			}
 			aligned := readAlignmentJSON(t, filepath.Join(root, "package.json"))
 			deps := aligned["devDependencies"].(map[string]any)
-			wantVP, wantVite := "1.6.0", "npm:@voidzero-dev/vite-plus-core@1.6.0"
+			wantVP, wantVite := "1.10.0", "npm:@voidzero-dev/vite-plus-core@1.6.0"
 			if layout == "catalog" {
 				wantVP, wantVite = "catalog:", "catalog:"
 			}
@@ -170,7 +170,7 @@ func TestAlignmentPreservesAuthoredFilesAndUnrelatedSelections(t *testing.T) {
 			if !bytes.Contains(workspaceBytes, []byte("\n  application-library: 2.3.4 # Do not float this dependency.\n")) {
 				t.Errorf("alignment rewrote the two-space authored override: %s", workspaceBytes)
 			}
-			// The qualified pnpm 12.14.0 ignores package.json's legacy pnpm
+			// The qualified pnpm 12.29.0 ignores package.json's legacy pnpm
 			// field. The executable-level test below verifies this boundary.
 			overrides := config["overrides"].(map[string]any)
 			if layout == "package-overrides" {
@@ -193,7 +193,7 @@ func TestAlignmentPreservesAuthoredFilesAndUnrelatedSelections(t *testing.T) {
 				if layout == "named-catalog" {
 					catalog = config["catalogs"].(map[string]any)["tools"].(map[string]any)
 				}
-				if !reflect.DeepEqual(catalog, map[string]any{"vite": "npm:@voidzero-dev/vite-plus-core@1.6.0", "vite-plus": "1.6.0", "vitest": "5.1.0", "application-library": "2.3.4"}) {
+				if !reflect.DeepEqual(catalog, map[string]any{"vite": "npm:@voidzero-dev/vite-plus-core@1.6.0", "vite-plus": "1.10.0", "vitest": "5.1.0", "application-library": "2.3.4"}) {
 					t.Fatalf("catalog alignment: %v", catalog)
 				}
 			}
@@ -232,12 +232,12 @@ peerDependencyRules:
 		t.Fatal(err)
 	}
 	config := readAlignmentYAML(t, filepath.Join(root, "pnpm-workspace.yaml"))
-	wantOverrides := map[string]any{"vite-plus": "1.6.0", "vite-plus@*": "1.6.0", "@vitest/browser-playwright": "5.1.0", "@vitest/browser-playwright@*": "5.1.0", "@vitest/eslint-plugin": "1.3.4", "application-library": "2.3.4", "vitest@*": "5.1.0"}
+	wantOverrides := map[string]any{"vite-plus": "1.10.0", "vite-plus@*": "1.10.0", "@vitest/browser-playwright": "5.1.0", "@vitest/browser-playwright@*": "5.1.0", "@vitest/eslint-plugin": "1.3.4", "application-library": "2.3.4", "vitest@*": "5.1.0"}
 	if !reflect.DeepEqual(config["overrides"], wantOverrides) {
 		t.Fatalf("workspace override alignment: %v", config["overrides"])
 	}
 	rules := config["peerDependencyRules"].(map[string]any)
-	if !reflect.DeepEqual(rules["allowedVersions"], map[string]any{"storybook@10.6.2>vite-plus": "1.6.0", "storybook@11.3.0>vite-plus": "0.7.0", "application-library": "^2"}) || !reflect.DeepEqual(rules["allowAny"], []any{"vite"}) {
+	if !reflect.DeepEqual(rules["allowedVersions"], map[string]any{"storybook@10.6.2>vite-plus": "1.10.0", "storybook@11.3.0>vite-plus": "0.7.0", "application-library": "^2"}) || !reflect.DeepEqual(rules["allowAny"], []any{"vite"}) {
 		t.Fatalf("generated peer pin or unrelated peer rules changed incorrectly: %v", rules)
 	}
 	pkg := readAlignmentJSON(t, filepath.Join(root, "package.json"))
@@ -364,21 +364,21 @@ func TestCompletionUsesDependencyAlignmentForExistingVP(t *testing.T) {
 				}
 				pkg := readAlignmentJSON(t, filepath.Join(stage, "package.json"))
 				deps := pkg["devDependencies"].(map[string]any)
-				if deps["vite"] != "catalog:" || deps["vitest"] != "5.1.0" || deps["vite-plus"] != "catalog:" || deps["application-library"] != "2.3.4" || pkg["scripts"].(map[string]any)["test"] != "pnpm run test:unit --run" {
+				if deps["vite"] != "catalog:" || deps["vitest"] != "5.1.2" || deps["vite-plus"] != "catalog:" || deps["application-library"] != "2.3.4" || pkg["scripts"].(map[string]any)["test"] != "pnpm run test:unit --run" {
 					t.Fatalf("completion did not preserve and align stage: %v", pkg)
 				}
 				config := readAlignmentYAML(t, filepath.Join(stage, "pnpm-workspace.yaml"))
-				if !reflect.DeepEqual(config["catalog"], map[string]any{"vite-plus": "1.6.0", "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0"}) {
+				if !reflect.DeepEqual(config["catalog"], map[string]any{"vite-plus": "1.10.0", "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"}) {
 					t.Fatalf("completion did not align the referenced catalog: %v", config)
 				}
-				if config["peerDependencyRules"].(map[string]any)["allowedVersions"].(map[string]any)["storybook@10.6.2>vite-plus"] != "1.6.0" {
+				if config["peerDependencyRules"].(map[string]any)["allowedVersions"].(map[string]any)["storybook@10.6.2>vite-plus"] != "1.10.0" {
 					t.Fatalf("completion left the generated peer rule stale: %v", config)
 				}
 				inspected = true
 				return nil, stop
 			}
 			if reflect.DeepEqual(c.Args, []string{"--version"}) {
-			return []byte("vp v1.6.0\n"), nil
+				return []byte("vp v1.10.0\n"), nil
 			}
 			if reflect.DeepEqual(c.Args, []string{"toolchain", "--global", "--json", "vite", "vitest"}) {
 				return []byte(qualifiedVPGraph), nil

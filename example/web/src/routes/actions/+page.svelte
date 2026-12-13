@@ -39,11 +39,11 @@
     <section class="card" aria-labelledby="editor-title">
       <h2 id="editor-title">Profile editor</h2>
       <p>Choose a native document POST or Kit enhancement. Try each outcome.</p>
-      <noscript
-        ><p data-testid="actions-noscript">
+      <noscript>
+        <p data-testid="actions-noscript">
           JavaScript is disabled. Native actions still work.
-        </p></noscript
-      >
+        </p>
+      </noscript>
       {#each ["native", "enhanced"] as mode}
         <form
           data-testid={mode + "-save-form"}
@@ -53,34 +53,34 @@
           use:onlyEnhance={mode}
         >
           <h3>{mode === "native" ? "Native save" : "Enhanced save"}</h3>
-          <label
-            >Name <input
+          <label>
+            Name <input
               name="name"
               value={rejected ? rejected.name : data.profile.name}
               required
-            /></label
-          >
-          <label
-            >Email <input
+            />
+          </label>
+          <label>
+            Email <input
               name="email"
               type="email"
               value={rejected ? rejected.email : data.profile.email}
               required
-            /></label
-          >
+            />
+          </label>
           {#if rejected}<p
               class="field-error"
               data-testid={mode + "-email-error"}
             >
               {rejected.emailError}
             </p>{/if}
-          <label
-            >Biography <textarea name="biography" required
+          <label>
+            Biography <textarea name="biography" required
               >{rejected
                 ? rejected.biography
                 : data.profile.biography}</textarea
-            ></label
-          >
+            >
+          </label>
           <button type="submit">Save profile</button>
         </form>
         <form
@@ -92,15 +92,15 @@
         >
           <h3>{mode === "native" ? "Native upload" : "Enhanced upload"}</h3>
           <label>Poem <input type="file" name="upload" required /></label>
-          <label class="check"
-            ><input type="checkbox" name="interest" value="math" /> Math</label
-          >
-          <label class="check"
-            ><input type="checkbox" name="interest" value="computing" /> Computing</label
-          >
-          <button type="submit" name="uploadButton" value="send-poem"
-            >Send poem</button
-          >
+          <label class="check">
+            <input type="checkbox" name="interest" value="math" /> Math
+          </label>
+          <label class="check">
+            <input type="checkbox" name="interest" value="computing" /> Computing
+          </label>
+          <button type="submit" name="uploadButton" value="send-poem">
+            Send poem
+          </button>
         </form>
         <form
           data-testid={mode + "-encoding-form"}
@@ -115,15 +115,17 @@
           </h3>
           <input type="hidden" name="interest" value="math" />
           <input type="hidden" name="interest" value="computing" />
-          <button type="submit" name="encodingButton" value="standard"
-            >Send urlencoded</button
-          >
+          <button type="submit" name="encodingButton" value="standard">
+            Send urlencoded
+          </button>
           <button
             type="submit"
             name="encodingButton"
             value="multipart"
-            formenctype="multipart/form-data">Send multipart override</button
+            formenctype="multipart/form-data"
           >
+            Send multipart override
+          </button>
         </form>
         <form
           data-testid={mode + "-archive-form"}
@@ -181,35 +183,33 @@
               ? "Native chosen action"
               : "Enhanced chosen action"}
           </h3>
-          <label
-            >Name <input
-              name="name"
-              value={data.profile.name}
-              required
-            /></label
-          >
-          <label
-            >Email <input
+          <label>
+            Name <input name="name" value={data.profile.name} required />
+          </label>
+          <label>
+            Email <input
               name="email"
               type="email"
               value={data.profile.email}
               required
-            /></label
-          >
-          <label
-            >Biography <textarea name="biography" required
+            />
+          </label>
+          <label>
+            Biography <textarea name="biography" required
               >{data.profile.biography}</textarea
-            ></label
-          >
-          <button type="submit" name="choice" value="save" formaction="?/save"
-            >Save selected profile</button
-          >
+            >
+          </label>
+          <button type="submit" name="choice" value="save" formaction="?/save">
+            Save selected profile
+          </button>
           <button
             type="submit"
             name="choice"
             value="archive"
-            formaction="?/archive">Archive selected profile</button
+            formaction="?/archive"
           >
+            Archive selected profile
+          </button>
         </form>
         <form
           data-testid={mode + "-cookie-form"}
@@ -328,29 +328,31 @@
               body: "{}",
             });
             endpointAnswer = (await response.json()).answer;
-          }}>Ask the sibling endpoint</button
+          }}
         >
+          Ask the sibling endpoint
+        </button>
         <p data-testid="endpoint-answer">{endpointAnswer}</p>
         {#if form && "receipt" in form}<p>
             Classic result: {form.receipt}
           </p>{/if}
-        <noscript
-          ><p data-testid="coexist-noscript">
+        <noscript>
+          <p data-testid="coexist-noscript">
             JavaScript is disabled. Both native forms still work.
-          </p></noscript
-        >
+          </p>
+        </noscript>
         <form
           data-testid="native-remote-note"
           method="POST"
           action={sendRemoteNote.action}
         >
           <h3>Native remote form</h3>
-          <label
-            >Name <input
+          <label>
+            Name <input
               {...remoteFields.name.as("text")}
               value="Grace Hopper"
-            /></label
-          >
+            />
+          </label>
           <button type="submit">Send native remote note</button>
         </form>
         <form
@@ -360,15 +362,15 @@
           })}
         >
           <h3>Enhanced remote form</h3>
-          <label
-            >Name <input
+          <label>
+            Name <input
               {...remoteFields.name.as("text")}
               value="Grace Hopper"
-            /></label
-          >
-          <button type="submit" disabled={sendRemoteNote.pending > 0}
-            >Send enhanced remote note</button
-          >
+            />
+          </label>
+          <button type="submit" disabled={sendRemoteNote.pending > 0}>
+            Send enhanced remote note
+          </button>
         </form>
         {#if sendRemoteNote.result}<p data-testid="remote-note-receipt">
             {sendRemoteNote.result.message}
@@ -378,8 +380,9 @@
         data-testid="client-interaction"
         type="button"
         onclick={() => (clientInteraction = true)}
-        >Check client interaction</button
       >
+        Check client interaction
+      </button>
       {#if clientInteraction}<p data-testid="client-interaction-done">
           Client interaction complete
         </p>{/if}

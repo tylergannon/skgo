@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/tylergannon/devalue/v5"
 )
@@ -39,6 +40,11 @@ const version = 0
 
 // headerBytes is the fixed-size prologue: version, header length, table length.
 const headerBytes = 1 + 4 + 2
+
+// maxGaps is Kit's limit for holes across every array in one form. It keeps a
+// short untrusted submission from constructing data whose later validation is
+// disproportionately expensive.
+const maxGaps = 1000
 
 // fileTag is devalue's built-in tag for a File. Kit's form reducer registers a
 // reviver under exactly this name, so the payload arrives tagged with it —
@@ -143,7 +149,14 @@ func ParseWith(body []byte, transport map[string]func(any) (any, error)) (data a
 	if !ok || len(pair) != 2 {
 		return nil, Meta{}, badRequest("header is not a [data, meta] pair")
 	}
-	return pair[0], readMeta(pair[1]), nil
+	meta, err = readMeta(pair[1])
+	if err != nil {
+		return nil, Meta{}, err
+	}
+	if err := checkParsedGaps(parsed); err != nil {
+		return nil, Meta{}, err
+	}
+	return pair[0], meta, nil
 }
 
 // parseOffsets reads the file offset table. An empty table means the
@@ -244,12 +257,12 @@ func (t *fileTable) check() error {
 }
 
 // readMeta pulls the refresh keys out of the header's second element. A
-// missing or malformed entry means no refreshes, which is what kit's client
-// sends when the form asked for none.
-func readMeta(v any) Meta {
+// missing entry means no refreshes. A present malformed entry is a malformed
+// request: Kit 3.4.1 rejects it rather than silently dropping requested work.
+func readMeta(v any) (Meta, error) {
 	obj, ok := v.(*devalue.Object)
 	if !ok {
-		return Meta{}
+		return Meta{}, nil
 	}
 	var meta Meta
 	if raw, ok := obj.Get("validate_only"); ok {
@@ -257,17 +270,89 @@ func readMeta(v any) Meta {
 	}
 	raw, ok := obj.Get("remote_refreshes")
 	if !ok {
-		return meta
+		return meta, nil
 	}
 	list, ok := raw.([]any)
 	if !ok {
-		return meta
+		return Meta{}, badRequest("invalid remote refreshes")
 	}
 	meta.RemoteRefreshes = make([]string, 0, len(list))
 	for _, item := range list {
-		if key, ok := item.(string); ok {
-			meta.RemoteRefreshes = append(meta.RemoteRefreshes, key)
+		key, ok := item.(string)
+		if !ok || !strings.Contains(key, "/") {
+			return Meta{}, badRequest("invalid remote refreshes")
+		}
+		meta.RemoteRefreshes = append(meta.RemoteRefreshes, key)
+	}
+	return meta, nil
+}
+
+// checkParsedGaps mirrors Kit's binary-form limit after devalue has resolved
+// references. Devalue's Go codec bounds the allocation made for sparse arrays;
+// this pass applies Kit's stricter total-hole policy before an app validates or
+// iterates the result.
+func checkParsedGaps(v any) error {
+	var gaps int
+	seen := map[any]bool{}
+	var visit func(any)
+	visit = func(v any) {
+		if gaps > maxGaps {
+			return
+		}
+		switch value := v.(type) {
+		case []any:
+			if len(value) == 0 {
+				return
+			}
+			key := fmt.Sprintf("array:%p:%d", &value[0], len(value))
+			if seen[key] {
+				return
+			}
+			seen[key] = true
+			for _, item := range value {
+				if _, hole := item.(devalue.HoleValue); hole {
+					gaps++
+					continue
+				}
+				visit(item)
+			}
+		case *devalue.Object:
+			if seen[value] {
+				return
+			}
+			seen[value] = true
+			for _, key := range value.Keys() {
+				item, _ := value.Get(key)
+				visit(item)
+			}
+		case *devalue.Map:
+			if seen[value] {
+				return
+			}
+			seen[value] = true
+			for _, entry := range value.Entries() {
+				visit(entry.Key)
+				visit(entry.Value)
+			}
+		case *devalue.Set:
+			if seen[value] {
+				return
+			}
+			seen[value] = true
+			for _, item := range value.Items() {
+				visit(item)
+			}
+		case *devalue.Boxed:
+			if seen[value] {
+				return
+			}
+			seen[value] = true
+			visit(value.Value)
 		}
 	}
-	return meta
+	visit(v)
+	if gaps > maxGaps {
+		return badRequest("too many missing array indexes")
+	}
+	return nil
 }

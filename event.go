@@ -592,40 +592,38 @@ func parseCookieHeader(header string) (names []string, values map[string]string)
 	return names, values
 }
 
-// cookieWriter adds the cookies a request's jar holds to the response when its
-// header is sent, as Kit's `add_cookies_to_headers` does for a response built
-// by anything at all, including an endpoint that owns its ResponseWriter.
-type cookieWriter struct {
+// headerWriter applies Kit response headers after application code has set
+// its own, just before the first final response, body write or flush.
+type headerWriter struct {
 	http.ResponseWriter
-	jar  *cookieJar
-	sent bool
+	apply func(http.Header)
 }
 
-func (c *cookieWriter) flushCookies() {
-	if !c.sent {
-		c.sent = true
-		c.jar.writeTo(c.Header())
+func (c *headerWriter) commit() {
+	if c.apply != nil {
+		c.apply(c.Header())
+		c.apply = nil
 	}
 }
 
-func (c *cookieWriter) WriteHeader(status int) {
+func (c *headerWriter) WriteHeader(status int) {
 	if status >= 200 || status == http.StatusSwitchingProtocols {
-		c.flushCookies()
+		c.commit()
 	}
 	c.ResponseWriter.WriteHeader(status)
 }
 
-func (c *cookieWriter) Write(b []byte) (int, error) {
-	c.flushCookies()
+func (c *headerWriter) Write(b []byte) (int, error) {
+	c.commit()
 	return c.ResponseWriter.Write(b)
 }
 
-func (c *cookieWriter) Flush() {
-	c.flushCookies()
+func (c *headerWriter) Flush() {
+	c.commit()
 	http.NewResponseController(c.ResponseWriter).Flush()
 }
 
-func (c *cookieWriter) Unwrap() http.ResponseWriter { return c.ResponseWriter }
+func (c *headerWriter) Unwrap() http.ResponseWriter { return c.ResponseWriter }
 
 // secureCookieDefault reproduces kit's `secure` default
 // (`runtime/server/cookie.js`): cookies are Secure unless the app is served over

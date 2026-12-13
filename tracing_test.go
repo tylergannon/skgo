@@ -195,7 +195,7 @@ func TestTracingFrameworkOperations(t *testing.T) {
 				}
 				remote := namedSpan(t, recorder, "sveltekit.remote.call")
 				child := namedSpan(t, recorder, "application.work")
-				if len(recorder.Ended()) != 4 || spanAttribute(remote, "sveltekit.remote.call.type") != remoteTraceKind(kind) || spanAttribute(remote, "sveltekit.remote.call.name") != "value" || child.Parent().SpanID() != remote.SpanContext().SpanID() {
+				if len(recorder.Ended()) != 4 || spanAttribute(remote, "sveltekit.remote.call.type") != remoteTraceKind(kind) || spanAttribute(remote, "sveltekit.remote.call.name") != "value" || spanAttribute(remote, "sveltekit.remote.call.file") != "src/lib/trace.remote.ts" || child.Parent().SpanID() != remote.SpanContext().SpanID() {
 					t.Fatal("remote trace scopes/ancestry")
 				}
 			})

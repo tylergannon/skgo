@@ -128,7 +128,12 @@ export default function skgo({ out = 'build', precompress = true, prerenderPacka
 			};
 		},
 		// Kit builds the embedded SSR bundle through this environment.
-		vite: { plugins: { pre: [prerenderOwnerPlugin, prerenderModules()], post: [environment.plugin, goja.plugin] } },
+		vite: { customPreview: true, plugins: { pre: [prerenderOwnerPlugin, prerenderModules(), {
+			name: 'skgo-preview',
+			configurePreviewServer() {
+				throw new Error('skgo: preview requires the Go server. Run just serve from the application root.');
+			}
+		}], post: [environment.plugin, goja.plugin] } },
 		async adapt(builder) {
 			let failure;
 			try {

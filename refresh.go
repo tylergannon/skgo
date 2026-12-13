@@ -359,6 +359,8 @@ func newRefreshSet(rs *Remotes, requested []string) *refreshSet {
 		// The payload can itself contain no slash, but the id always holds
 		// exactly one, so the split is on the LAST slash.
 		i := strings.LastIndex(key, "/")
+		// Callers validate client-provided keys before indexing them. Keeping the
+		// guard here protects internal callers from a malformed hand-built list.
 		if i < 0 {
 			continue
 		}
@@ -372,6 +374,18 @@ func newRefreshSet(rs *Remotes, requested []string) *refreshSet {
 		drained:     map[string]bool{},
 		ignoredKeys: map[string]bool{},
 	}
+}
+
+// validateRefreshes is the request-boundary half of Kit 3.4.1's
+// create_requested_map. A key without its remote id separator used to be
+// silently ignored, leaving a client-requested single-flight update unresolved.
+func validateRefreshes(requested []string) error {
+	for _, key := range requested {
+		if !strings.Contains(key, "/") {
+			return fmt.Errorf("invalid refreshes")
+		}
+	}
+	return nil
 }
 
 // collectRefreshes builds the `q` and `l` maps a command or form response

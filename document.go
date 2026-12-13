@@ -1078,7 +1078,6 @@ func (s *SSR) write(w http.ResponseWriter, r *http.Request, shared *loadRequest,
 	if status <= 0 {
 		status = http.StatusOK
 	}
-	etag := `"` + kithash.Kit(document) + `"`
 	header := w.Header()
 	if shared != nil {
 		shared.applyTo(header)
@@ -1089,15 +1088,24 @@ func (s *SSR) write(w http.ResponseWriter, r *http.Request, shared *loadRequest,
 	// A rendered document carries whatever the visitor is allowed to see, so it
 	// is theirs and no shared cache may keep it. `no-cache` still lets the
 	// browser revalidate, which is what the ETag is for.
-	header.Set("Cache-Control", "private, no-cache")
+	if header.Get("Cache-Control") == "" {
+		header.Set("Cache-Control", "private, no-cache")
+	}
 	if s.version != "" {
 		header.Set("X-Sveltekit-Version", s.version)
 	}
-	header.Set("ETag", etag)
+	// Kit 3.4 hashes the emitted UTF-8 bytes only when application headers do
+	// not already supply an ETag, the response is revalidatable, and the
+	// per-request nonce did not reach the document.
+	etag := header.Get("ETag")
+	if etag == "" && !strings.Contains(strings.ToLower(header.Get("Cache-Control")), "no-store") && !(headers.Nonce != "" && strings.Contains(document, headers.Nonce)) {
+		etag = `"` + kithash.Bytes([]byte(document)) + `"`
+		header.Set("ETag", etag)
+	}
 
 	// Only a 200 is revalidated away: a page that failed keeps the status it
 	// earned, because the browser reads the status and not only the body.
-	if status == http.StatusOK && etagMatches(r.Header.Get("If-None-Match"), etag) {
+	if etag != "" && status == http.StatusOK && etagMatches(r.Header.Get("If-None-Match"), etag) {
 		header.Del("Content-Length")
 		w.WriteHeader(http.StatusNotModified)
 		return

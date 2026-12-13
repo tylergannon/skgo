@@ -481,15 +481,16 @@ func (es *Endpoints) serve(w http.ResponseWriter, r *http.Request, next http.Han
 		return
 	}
 
-	// Kit varies on Accept for GET and HEAD when a route has both a page and
-	// an endpoint, because that is the header it just negotiated over — and
-	// only then (`runtime/server/respond.js`). It sets it whichever of the two
-	// answers, so a cache never serves one to a client that asked for the
-	// other.
+	// The page or endpoint can replace Vary, including on errors. Add the
+	// negotiation key only once the application's own headers are final.
 	if route.hasPage && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
-		if !varies(w.Header().Values("Vary"), "accept") {
-			w.Header().Add("Vary", "Accept")
-		}
+		negotiated := &headerWriter{ResponseWriter: w, apply: func(h http.Header) {
+			if !varies(h.Values("Vary"), "accept") {
+				h.Add("Vary", "Accept")
+			}
+		}}
+		defer negotiated.commit() // handlers returning an implicit empty 200
+		w = negotiated
 	}
 
 	if !route.answers(r) {
@@ -556,7 +557,7 @@ func (es *Endpoints) run(w http.ResponseWriter, r *http.Request, route *endpoint
 	w = tw
 	// A fetch the handler makes may bring cookies back for the visitor, and
 	// Kit adds them to the response whoever built it.
-	w = &cookieWriter{ResponseWriter: w, jar: shared.jar}
+	w = &headerWriter{ResponseWriter: w, apply: shared.jar.writeTo}
 
 	defer func() {
 		value := recover()
@@ -696,8 +697,9 @@ func csrfFormForbidden(r *http.Request, origin string, trustedOrigins []string) 
 	default:
 		return false
 	}
-	contentType := r.Header.Get("Content-Type")
-	if contentType != "" && !isFormContentType(mediaType(contentType)) {
+	// Hyperlink auditing sends text/ping without a CORS preflight.
+	contentType := mediaType(r.Header.Get("Content-Type"))
+	if contentType != "" && contentType != "text/ping" && !isFormContentType(contentType) {
 		return false
 	}
 	requestOrigin := r.Header.Get("Origin")

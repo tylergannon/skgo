@@ -354,7 +354,7 @@ func TestResolveOptionsTransformPageChunkRunsOnceDoneOnTheAssembledDocument(t *t
 	if !strings.Contains(body, `<html data-mark="x">`) || strings.Contains(body, "<html>") {
 		t.Errorf("the transformed document was not served:\n%s", body)
 	}
-	etag := `"` + kithash.Kit(body) + `"`
+	etag := `"` + kithash.Bytes([]byte(body)) + `"`
 	if got := rec.Header().Get("ETag"); got != etag {
 		t.Errorf("ETag = %s, want the hash of the transformed finite document %s", got, etag)
 	}
@@ -693,5 +693,28 @@ func TestResolveOptionsRejectsMoreThanOneOptionsValueAndASecondResolve(t *testin
 	rec := optionsGet(optionsStack(t, mw).handler, "/", nil)
 	if got == nil || rec.Code != http.StatusTeapot {
 		t.Errorf("resolve with two option values: err %v, status %d", got, rec.Code)
+	}
+}
+
+func TestTemplateNonceSuppressesETagWithoutScriptPolicy(t *testing.T) {
+	app := optionsStack(t, plain)
+	app.renderer.template = strings.Replace(app.renderer.template, "</head>", `<meta name="nonce" content="%sveltekit.nonce%"></head>`, 1)
+	rec := optionsGet(app.handler, "/", nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `name="nonce"`) || rec.Header().Get("ETag") != "" {
+		t.Fatalf("template nonce response: status %d, ETag %q, body %s", rec.Code, rec.Header().Get("ETag"), rec.Body.String())
+	}
+}
+
+func TestApplicationETagRevalidatesThroughHandler(t *testing.T) {
+	mw := func(ctx context.Context, event *Event, resolve Resolve) (*http.Response, error) {
+		if err := event.SetHeader("ETag", `"app-v1"`); err != nil {
+			return nil, err
+		}
+		return resolve(ctx, ResolveOptions{})
+	}
+	app := optionsStack(t, mw)
+	rec := optionsGet(app.handler, "/", http.Header{"If-None-Match": {`"app-v1"`}})
+	if rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
+		t.Fatalf("status %d, body %q; want 304 and no body", rec.Code, rec.Body.String())
 	}
 }

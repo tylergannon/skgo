@@ -15,57 +15,51 @@
     await form.submit();
   })}
 >
-  <label
-    >Name <input
-      data-testid="optional-name"
-      {...fields.name.as("text")}
-    /></label
-  >
+  <label>
+    Name <input data-testid="optional-name" {...fields.name.as("text")} />
+  </label>
   {#each fields.name.issues() ?? [] as issue}
     <p data-testid="optional-name-issue">{issue.message}</p>
   {/each}
-  <label
-    ><input
+  <label>
+    <input
       data-testid="include-count"
       type="checkbox"
       bind:checked={withCount}
-    /> Include count</label
-  >
+    /> Include count
+  </label>
   {#if withCount}
-    <label
-      >Count <input
+    <label>
+      Count <input
         data-testid="optional-count"
         {...fields.count.as("number")}
-      /></label
-    >
+      />
+    </label>
     {#each fields.count.issues() ?? [] as issue}
       <p data-testid="optional-count-issue">{issue.message}</p>
     {/each}
   {/if}
-  <label
-    ><input
+  <label>
+    <input
       data-testid="include-enabled"
       type="checkbox"
       bind:checked={withEnabled}
-    /> Include false</label
-  >
+    /> Include false
+  </label>
   {#if withEnabled}
     <input {...fields.enabled.as("hidden", false)} />
   {/if}
-  <label
-    ><input
+  <label>
+    <input
       data-testid="include-label"
       type="checkbox"
       bind:checked={withLabel}
-    /> Include label</label
-  >
+    /> Include label
+  </label>
   {#if withLabel}
-    <label
-      >Label <input
-        data-testid="optional-label"
-        {...fields.label.as("text")}
-      /></label
-    >
+    <label>
+      Label <input data-testid="optional-label" {...fields.label.as("text")} />
+    </label>
   {/if}
   <button data-testid="optional-submit" type="submit">Submit</button>
   <button
@@ -74,8 +68,10 @@
     onclick={async () => {
       await submit.validate();
       validated = true;
-    }}>Validate without submitting</button
+    }}
   >
+    Validate without submitting
+  </button>
 </form>
 
 {#if validated}
